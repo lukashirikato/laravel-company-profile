@@ -791,6 +791,24 @@ class CheckoutController extends Controller
      * @param Order $order
      * @return void
      */
+    /**
+     * Public wrapper to synchronize order status directly from Midtrans API.
+     *
+     * @param Order $order
+     * @return void
+     */
+    public function syncOrderFromMidtrans(Order $order): void
+    {
+        $this->syncOrderStatusFromMidtrans($order);
+    }
+
+    /**
+     * Fallback: synchronize order status directly from Midtrans API.
+     * Used when webhook is delayed/missed but user already returned from payment page.
+     *
+     * @param Order $order
+     * @return void
+     */
     private function syncOrderStatusFromMidtrans(Order $order): void
     {
         try {

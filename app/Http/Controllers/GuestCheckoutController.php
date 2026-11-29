@@ -11,16 +11,23 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 use App\Models\Customer;
+use App\Models\CustomerSchedule;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\Transaction;
 use App\Services\WhatsAppService;
+use App\Http\Controllers\CheckoutController;
 
 use Midtrans\Config;
 use Midtrans\Snap;
 
 class GuestCheckoutController extends Controller
 {
+    /**
+     * Payment check configuration
+     */
+    private const WEBHOOK_WAIT_SECONDS = 3;
+
     /**
      * Status order yang dianggap pembayaran berhasil.
      */
@@ -77,10 +84,10 @@ class GuestCheckoutController extends Controller
         $email = Str::lower(trim($data['email']));
         $phone = $this->normalizePhone($data['phone']);
 
-        if ($phone === '') {
+        if (!$this->isValidWhatsAppNumber($phone)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Nomor WhatsApp tidak valid.',
+                'message' => 'Nomor WhatsApp tidak valid. Gunakan nomor Indonesia aktif, contoh: 081234567890.',
             ], 422);
         }
 
@@ -202,20 +209,66 @@ class GuestCheckoutController extends Controller
     /**
      * Halaman status pesanan guest (berhasil / pending / gagal).
      */
-    public function success(string $orderCode)
+    public function success(Request $request, string $orderCode)
     {
         $order = Order::where('order_code', $orderCode)
             ->with(['package', 'customer', 'transaction'])
             ->firstOrFail();
 
+        // Tunggu webhook sebentar, lalu tarik status langsung dari Midtrans.
+        // Webhook tidak bisa menjangkau localhost, jadi sync via API jadi sumber utama.
+        if ($order->status === 'pending') {
+            sleep(self::WEBHOOK_WAIT_SECONDS);
+            $order->refresh();
+            app(CheckoutController::class)->syncOrderFromMidtrans($order);
+            $order->refresh()->loadMissing(['package', 'customer', 'transaction']);
+        }
+
         if ($this->isPaid($order->status) || $order->status === 'waiting_admin') {
             $needsActivation = $this->needsActivation($order->customer);
+
+            $requiresBooking = (bool) ($order->package?->requires_schedule)
+                || $order->package?->schedule_mode === 'booking';
+
+            $remainingClasses = (int) ($order->remaining_classes ?? $order->package?->quota ?? 0);
+
+            $hasBookedSchedule = CustomerSchedule::where('order_id', $order->id)
+                ->where('status', 'confirmed')
+                ->exists();
+
+            $bookingComplete = $requiresBooking && $hasBookedSchedule && $remainingClasses <= 0;
+            $bookingUnavailable = $requiresBooking && !$hasBookedSchedule && $remainingClasses <= 0;
+
+            // Auto-login hanya untuk browser yang menyelesaikan checkout ini
+            // (atau customer pemilik order yang sudah login). Halaman success
+            // bisa dibuka publik lewat kode pesanan, jadi jangan pernah
+            // membagikan link auto-login ke pengunjung lain.
+            $sessionCodes = (array) $request->session()->get('guest_order_codes', []);
+            $ownsOrderSession = $this->isPaid($order->status)
+                && (in_array($order->order_code, $sessionCodes, true)
+                    || (Auth::guard('customer')->check()
+                        && (int) Auth::guard('customer')->id() === (int) $order->customer_id));
+
+            $autoLoginUrl = $ownsOrderSession
+                ? URL::temporarySignedRoute(
+                    'guest.checkout.auto-login',
+                    now()->addMinutes(60),
+                    ['order_code' => $order->order_code]
+                )
+                : null;
 
             return view('guest.success', [
                 'order' => $order,
                 'needsActivation' => $needsActivation,
                 'activationUrl' => $needsActivation ? self::activationUrl($order) : null,
                 'awaitingAdmin' => $order->status === 'waiting_admin',
+                'requiresBooking' => $requiresBooking,
+                'autoLoginUrl' => $autoLoginUrl,
+                'remainingClasses' => $remainingClasses,
+                'hasRemainingClasses' => $remainingClasses > 0,
+                'hasBookedSchedule' => $hasBookedSchedule,
+                'bookingComplete' => $bookingComplete,
+                'bookingUnavailable' => $bookingUnavailable,
             ]);
         }
 
@@ -227,11 +280,67 @@ class GuestCheckoutController extends Controller
     }
 
     /**
+     * Auto-login via signed link setelah pembayaran, lalu arahkan ke booking.
+     */
+    public function autoLogin(Request $request, string $orderCode)
+    {
+        $order = Order::where('order_code', $orderCode)
+            ->with(['customer', 'package'])
+            ->firstOrFail();
+
+        if (!$request->hasValidSignature()) {
+            return redirect()
+                ->route('guest.checkout.success', $order->order_code)
+                ->with('error', 'Link login otomatis sudah kedaluwarsa. Silakan masuk manual atau minta link baru.');
+        }
+
+        if (!$this->isPaid($order->status) || !$order->customer) {
+            return redirect()
+                ->route('guest.checkout.success', $order->order_code)
+                ->with('error', 'Pembayaran belum dikonfirmasi. Login otomatis belum bisa dilakukan.');
+        }
+
+        $customer = $order->customer;
+
+        if (Auth::guard('customer')->check()
+            && (int) Auth::guard('customer')->id() !== (int) $customer->id) {
+            Auth::guard('customer')->logout();
+        }
+
+        Auth::guard('customer')->login($customer);
+        $request->session()->regenerate();
+
+        Log::info('GUEST AUTO-LOGIN: berhasil', [
+            'order_code' => $order->order_code,
+            'customer_id' => $customer->id,
+        ]);
+
+        $requiresBooking = (bool) ($order->package?->requires_schedule)
+            || $order->package?->schedule_mode === 'booking';
+
+        if ($requiresBooking) {
+            $remainingClasses = (int) ($order->remaining_classes ?? $order->package?->quota ?? 0);
+
+            return $remainingClasses > 0
+                ? redirect()->route('member.book', ['order_id' => $order->id])
+                : redirect()->route('member.my-classes');
+        }
+
+        return redirect()->route('member.dashboard');
+    }
+
+    /**
      * Cek status pesanan (dipakai halaman pending untuk polling otomatis).
      */
     public function status(string $orderCode)
     {
         $order = Order::where('order_code', $orderCode)->firstOrFail();
+
+        // Fallback sync untuk polling: tarik status dari Midtrans bila masih pending.
+        if ($order->status === 'pending') {
+            app(CheckoutController::class)->syncOrderFromMidtrans($order);
+            $order->refresh();
+        }
 
         return response()->json([
             'status' => $order->status,
@@ -440,6 +549,25 @@ class GuestCheckoutController extends Controller
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
+        $requiresBooking = (bool) ($order->package?->requires_schedule)
+            || $order->package?->schedule_mode === 'booking';
+        $remainingClasses = (int) ($order->remaining_classes ?? $order->package?->quota ?? 0);
+        $hasBookedSchedule = CustomerSchedule::where('order_id', $order->id)
+            ->where('status', 'confirmed')
+            ->exists();
+
+        if ($requiresBooking && $remainingClasses > 0) {
+            return redirect()
+                ->route('member.book', ['order_id' => $order->id])
+                ->with('success', 'Akun berhasil diaktifkan. Silakan pilih jadwal kelas.');
+        }
+
+        if ($requiresBooking && $hasBookedSchedule) {
+            return redirect()
+                ->route('member.my-classes')
+                ->with('success', 'Akun berhasil diaktifkan. Jadwal kelas kamu sudah tersimpan.');
+        }
+
         return redirect()
             ->route('member.dashboard')
             ->with('success', 'Akun berhasil diaktifkan. Selamat datang di FTM Society!');
@@ -531,11 +659,35 @@ class GuestCheckoutController extends Controller
     }
 
     /**
-     * Normalisasi nomor telepon: buang spasi, tanda hubung, dan kurung.
+     * Normalisasi nomor telepon ke format Indonesia (08xxxxxxxxxx).
+     * Mendukung input 08..., 628..., dan +62...
      */
     private function normalizePhone(string $phone): string
     {
-        return preg_replace('/[\s\-\(\)]/', '', trim($phone)) ?? '';
+        $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '62')) {
+            $digits = '0' . substr($digits, 2);
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Validasi nomor WhatsApp seluler Indonesia yang wajar.
+     */
+    private function isValidWhatsAppNumber(string $phone): bool
+    {
+        if (!preg_match('/^08[1-9][0-9]{7,10}$/', $phone)) {
+            return false;
+        }
+
+        // Tolak nomor dengan digit berulang semua, mis. 081111111111.
+        return !preg_match('/^08(\d)\1{6,}$/', $phone);
     }
 
     /**
@@ -544,7 +696,7 @@ class GuestCheckoutController extends Controller
     private function generateOrderCode(): string
     {
         do {
-            $code = 'GST-' . strtoupper(Str::random(10));
+            $code = 'FTM-' . strtoupper(Str::random(10));
         } while (Order::where('order_code', $code)->exists());
 
         return $code;

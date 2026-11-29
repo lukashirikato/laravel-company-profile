@@ -254,6 +254,13 @@
         <div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 lg:gap-7 items-start">
             <div class="space-y-5">
                 <section class="ftm-card p-6 sm:p-8 text-center">
+                    @if(session('error'))
+                        <div class="mb-5 flex items-start gap-2.5 text-left rounded-xl border border-rose-200 bg-rose-50 p-3.5">
+                            <i class="ri-error-warning-line text-rose-600 mt-0.5"></i>
+                            <p class="text-[12px] text-rose-800 leading-relaxed">{{ session('error') }}</p>
+                        </div>
+                    @endif
+
                     <div class="ftm-success-ring mx-auto">
                         <i class="ri-check-line text-white text-4xl"></i>
                     </div>
@@ -267,8 +274,29 @@
                         Terima kasih, {{ $order->customer_name ?: ($order->customer->name ?? 'Sahabat FTM') }}!
                     </h1>
                     <p class="text-dark/60 text-sm leading-relaxed mt-2 max-w-md mx-auto">
-                        Pembayaran kamu sudah kami terima. Satu langkah lagi: aktifkan password akun
-                        untuk mulai booking kelas dan melihat jadwal.
+                        @if($requiresBooking)
+                            @if($bookingComplete)
+                                Pembayaran diterima dan <strong>jadwal kelas sudah dibooking</strong>.
+                                @if($needsActivation)
+                                    Satu langkah lagi: aktifkan akun untuk login berikutnya.
+                                @else
+                                    Cek detail jadwal di halaman Jadwal Saya.
+                                @endif
+                            @elseif($bookingUnavailable)
+                                Pembayaran diterima, tetapi kuota sesi untuk paket ini belum tersedia.
+                                Hubungi admin untuk penjadwalan.
+                            @else
+                                Pembayaran diterima. Paket ini <strong>wajib booking jadwal</strong>:
+                                @if($needsActivation)
+                                    booking dulu lewat login otomatis, lalu aktifkan akun untuk login berikutnya.
+                                @else
+                                    pilih jadwal kelas sebelum datang.
+                                @endif
+                            @endif
+                        @else
+                            Pembayaran kamu sudah kami terima. Satu langkah lagi: aktifkan password akun
+                            untuk mulai booking kelas dan melihat jadwal.
+                        @endif
                     </p>
 
                     @if($awaitingAdmin)
@@ -281,8 +309,96 @@
                         </div>
                     @endif
 
+                    @if($requiresBooking)
+                        <div class="mt-4 flex items-start gap-2.5 text-left rounded-xl border border-light-pink bg-cream p-3.5">
+                            <i class="ri-calendar-check-line text-secondary mt-0.5"></i>
+                            <div>
+                                @if($bookingComplete)
+                                    <p class="font-nord font-bold text-secondary text-[12px]">Jadwal sudah dibooking</p>
+                                    <p class="text-[12px] text-dark/60 leading-relaxed mt-0.5">
+                                        Sesi untuk paket <strong>{{ $order->package->name ?? '-' }}</strong> sudah dijadwalkan.
+                                        @if($needsActivation)
+                                            Aktifkan akun agar bisa login lagi kapan saja.
+                                        @else
+                                            Cek detail jadwal di halaman Jadwal Saya.
+                                        @endif
+                                    </p>
+                                @elseif($bookingUnavailable)
+                                    <p class="font-nord font-bold text-secondary text-[12px]">Kuota sesi belum tersedia</p>
+                                    <p class="text-[12px] text-dark/60 leading-relaxed mt-0.5">
+                                        Sesi untuk paket <strong>{{ $order->package->name ?? '-' }}</strong> belum bisa dibooking.
+                                        Hubungi admin agar kuota dan jadwal dibantu aktifkan.
+                                    </p>
+                                @else
+                                    <p class="font-nord font-bold text-secondary text-[12px]">Wajib booking jadwal</p>
+                                    <p class="text-[12px] text-dark/60 leading-relaxed mt-0.5">
+                                        Paket <strong>{{ $order->package->name ?? '-' }}</strong> memiliki
+                                        {{ $remainingClasses }} sesi. Booking jadwal dulu; aktivasi akun bisa setelahnya.
+                                        Kuota tidak bisa dipakai tanpa booking.
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     <div class="mt-6 space-y-2.5">
-                        @if($needsActivation)
+                        @if($bookingComplete)
+                            @if($needsActivation)
+                                <a href="{{ $activationUrl }}" class="ftm-btn-primary">
+                                    <i class="ri-user-add-line text-lg"></i>
+                                    Aktifkan Akun Sekarang
+                                </a>
+                                <p class="text-[11px] text-dark/45">
+                                    Jadwal sudah aman. Aktivasi akun supaya bisa login lagi kapan saja.
+                                </p>
+                                @if($autoLoginUrl)
+                                    <a href="{{ $autoLoginUrl }}" class="ftm-btn-secondary">
+                                        <i class="ri-calendar-2-line text-lg"></i>
+                                        Lihat Jadwal Saya (Login Otomatis)
+                                    </a>
+                                @endif
+                            @else
+                                <a href="{{ $autoLoginUrl ?: route('login') }}" class="ftm-btn-primary">
+                                    <i class="ri-calendar-2-line text-lg"></i>
+                                    Lihat Jadwal Saya
+                                </a>
+                                <p class="text-[11px] text-dark/45">
+                                    {{ $autoLoginUrl
+                                        ? 'Kamu akan login otomatis lalu langsung diarahkan ke halaman jadwal kelas.'
+                                        : 'Masuk dengan akun kamu untuk melihat jadwal kelas.' }}
+                                </p>
+                            @endif
+                        @elseif($bookingUnavailable)
+                            <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="ftm-btn-primary">
+                                <i class="ri-whatsapp-line text-lg"></i>
+                                Hubungi Admin via WhatsApp
+                            </a>
+                            <p class="text-[11px] text-dark/45">
+                                Admin akan membantu mengaktifkan kuota dan jadwal kelas kamu.
+                            </p>
+                            @if($needsActivation)
+                                <a href="{{ $activationUrl }}" class="ftm-btn-secondary">
+                                    <i class="ri-user-add-line text-lg"></i>
+                                    Aktifkan Akun untuk Login Berikutnya
+                                </a>
+                            @endif
+                        @elseif($requiresBooking)
+                            <a href="{{ $autoLoginUrl ?: ($needsActivation ? $activationUrl : route('login')) }}" class="ftm-btn-primary">
+                                <i class="ri-calendar-check-line text-lg"></i>
+                                {{ $autoLoginUrl ? 'Booking Jadwal Sekarang' : ($needsActivation ? 'Aktifkan Akun & Booking' : 'Masuk & Booking Jadwal') }}
+                            </a>
+                            <p class="text-[11px] text-dark/45">
+                                {{ $autoLoginUrl
+                                    ? 'Login otomatis, lalu pilih jadwal. Aktivasi akun bisa dilakukan setelah booking.'
+                                    : 'Masuk dengan akun kamu untuk memilih jadwal kelas.' }}
+                            </p>
+                            @if($needsActivation && $autoLoginUrl)
+                                <a href="{{ $activationUrl }}" class="ftm-btn-secondary">
+                                    <i class="ri-user-add-line text-lg"></i>
+                                    Aktifkan Akun untuk Login Berikutnya
+                                </a>
+                            @endif
+                        @elseif($needsActivation)
                             <a href="{{ $activationUrl }}" class="ftm-btn-primary">
                                 <i class="ri-user-add-line text-lg"></i>
                                 Aktifkan Akun Sekarang
@@ -297,10 +413,12 @@
                             </a>
                         @endif
 
-                        <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="ftm-btn-secondary">
-                            <i class="ri-whatsapp-line text-lg text-accent"></i>
-                            Hubungi Admin via WhatsApp
-                        </a>
+                        @if(! $bookingUnavailable)
+                            <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="ftm-btn-secondary">
+                                <i class="ri-whatsapp-line text-lg text-accent"></i>
+                                Hubungi Admin via WhatsApp
+                            </a>
+                        @endif
                     </div>
 
                     <p class="text-[11px] text-dark/45 mt-4">
@@ -319,23 +437,89 @@
                         </div>
                     </div>
 
-                    <div class="ftm-step-item {{ $needsActivation ? '' : 'is-done' }}">
-                        <span class="ftm-step-num">{{ $needsActivation ? '2' : '' }}<i class="{{ $needsActivation ? '' : 'ri-check-line' }}"></i></span>
-                        <div>
-                            <p class="font-nord font-bold text-secondary text-sm">Aktivasi akun member</p>
-                            <p class="text-dark/55 text-xs mt-0.5">
-                                {{ $needsActivation ? 'Buat password untuk mengakses area member.' : 'Akun kamu sudah aktif.' }}
-                            </p>
+                    @if($requiresBooking)
+                        <div class="ftm-step-item {{ $bookingComplete ? 'is-done' : '' }}">
+                            <span class="ftm-step-num">
+                                @if($bookingComplete)
+                                    <i class="ri-check-line"></i>
+                                @else
+                                    2
+                                @endif
+                            </span>
+                            <div>
+                                <p class="font-nord font-bold text-secondary text-sm">Booking jadwal kelas</p>
+                                <p class="text-dark/55 text-xs mt-0.5">
+                                    @if($bookingComplete)
+                                        Sesi sudah dijadwalkan. Cek detail jadwal di halaman Jadwal Saya.
+                                    @elseif($bookingUnavailable)
+                                        Kuota sesi belum tersedia. Hubungi admin untuk bantuan.
+                                    @else
+                                        Pilih jadwal yang tersedia sebelum datang. Kuota tidak bisa dipakai tanpa booking.
+                                    @endif
+                                </p>
+                                @if(! $bookingComplete && ! $bookingUnavailable)
+                                    <a href="{{ $autoLoginUrl ?: ($needsActivation ? $activationUrl : route('login')) }}"
+                                       class="inline-flex items-center gap-1 text-[11px] font-semibold text-accent mt-1.5 hover:underline">
+                                        Booking sekarang
+                                        <i class="ri-arrow-right-line"></i>
+                                    </a>
+                                @endif
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="ftm-step-item">
-                        <span class="ftm-step-num">3</span>
-                        <div>
-                            <p class="font-nord font-bold text-secondary text-sm">Booking kelas favoritmu</p>
-                            <p class="text-dark/55 text-xs mt-0.5">Pilih jadwal yang tersedia dari dashboard member.</p>
+                        <div class="ftm-step-item {{ $needsActivation ? '' : 'is-done' }}">
+                            <span class="ftm-step-num">
+                                @if($needsActivation)
+                                    3
+                                @else
+                                    <i class="ri-check-line"></i>
+                                @endif
+                            </span>
+                            <div>
+                                <p class="font-nord font-bold text-secondary text-sm">Aktivasi akun member</p>
+                                <p class="text-dark/55 text-xs mt-0.5">
+                                    {{ $needsActivation
+                                        ? 'Buat password supaya bisa login lagi kapan saja.'
+                                        : 'Akun kamu sudah aktif.' }}
+                                </p>
+                                @if($needsActivation)
+                                    <a href="{{ $activationUrl }}"
+                                       class="inline-flex items-center gap-1 text-[11px] font-semibold text-accent mt-1.5 hover:underline">
+                                        Aktifkan sekarang
+                                        <i class="ri-arrow-right-line"></i>
+                                    </a>
+                                @endif
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="ftm-step-item {{ $needsActivation ? '' : 'is-done' }}">
+                            <span class="ftm-step-num">{{ $needsActivation ? '2' : '' }}<i class="{{ $needsActivation ? '' : 'ri-check-line' }}"></i></span>
+                            <div>
+                                <p class="font-nord font-bold text-secondary text-sm">Aktivasi akun member</p>
+                                <p class="text-dark/55 text-xs mt-0.5">
+                                    {{ $needsActivation ? 'Buat password untuk mengakses area member.' : 'Akun kamu sudah aktif.' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="ftm-step-item {{ ! $hasRemainingClasses ? 'is-done' : '' }}">
+                            <span class="ftm-step-num">
+                                @if(! $hasRemainingClasses)
+                                    <i class="ri-check-line"></i>
+                                @else
+                                    3
+                                @endif
+                            </span>
+                            <div>
+                                <p class="font-nord font-bold text-secondary text-sm">Booking kelas favoritmu</p>
+                                <p class="text-dark/55 text-xs mt-0.5">
+                                    {{ $hasRemainingClasses
+                                        ? 'Pilih jadwal yang tersedia dari dashboard member.'
+                                        : 'Sesi sudah digunakan atau dijadwalkan. Cek Jadwal Saya.' }}
+                                </p>
+                            </div>
+                        </div>
+                    @endif
                 </section>
             </div>
 

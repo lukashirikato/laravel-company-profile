@@ -182,9 +182,15 @@ class MemberBookingController extends Controller
                     elseif (strpos($name, 'exclusive') !== false) { $classIcon = 'fa-gem'; $iconGradient = 'linear-gradient(135deg, #06B6D4, #2563EB)'; }
                 }
 
+                $className = $schedule->classModel->class_name ?? $schedule->schedule_label ?? 'Class';
+                $classLabel = $schedule->schedule_label && $schedule->schedule_label !== $className
+                    ? $schedule->schedule_label
+                    : null;
+
                 return [
                     'id' => $schedule->id,
-                    'className' => $schedule->className ?? 'Class',
+                    'className' => $className,
+                    'classLabel' => $classLabel,
                     'day' => $schedule->day,
                     'dayIdx' => $dayIdx !== false ? $dayIdx : -1,
                     'classTime' => $schedule->class_time,

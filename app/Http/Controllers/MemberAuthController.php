@@ -124,6 +124,11 @@ class MemberAuthController extends Controller
             \Log::warning('[LoginLog] '.$e->getMessage());
         }
 
+        // Kembali ke halaman yang membutuhkan login (mis. booking jadwal).
+        if ($request->session()->has('url.intended')) {
+            return redirect($request->session()->pull('url.intended'));
+        }
+
         // Jika login setelah register untuk checkout
         if ($request->session()->has('redirect_after_login')) {
             $redirect = $request->session()->get('redirect_after_login');

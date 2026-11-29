@@ -269,6 +269,28 @@
             .replace(/'/g, '&#039;');
     }
 
+    function normalizePhone(value) {
+        let digits = String(value ?? '').replace(/\D+/g, '');
+
+        if (!digits) {
+            return '';
+        }
+
+        if (digits.indexOf('62') === 0) {
+            digits = '0' + digits.slice(2);
+        }
+
+        return digits;
+    }
+
+    function isValidWhatsAppNumber(phone) {
+        if (!/^08[1-9][0-9]{7,10}$/.test(phone)) {
+            return false;
+        }
+
+        return !/^08(\d)\1{6,}$/.test(phone);
+    }
+
     function renderClassSchedules(key) {
         if (!scheduleContainer) return;
 
@@ -393,7 +415,7 @@
 
         const name = form.name.value.trim();
         const email = form.email.value.trim();
-        const phone = form.phone.value.trim();
+        const phone = normalizePhone(form.phone.value);
         const classId = classSelect ? classSelect.value : '';
 
         if (!name || !email || !phone) {
@@ -403,6 +425,12 @@
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             setStatus('Format email belum benar. Contoh: nama@email.com', 'error');
+            return;
+        }
+
+        if (!isValidWhatsAppNumber(phone)) {
+            setStatus('Nomor WhatsApp tidak valid. Gunakan nomor Indonesia aktif, contoh: 081234567890.', 'error');
+            form.phone.focus();
             return;
         }
 

@@ -526,14 +526,19 @@
             border-color: #EE4E8B;
         }
 
-        @media (max-width: 640px) {
-            .class-name-row {
-                flex-wrap: wrap;
-            }
+        .class-name-row {
+            flex-wrap: wrap;
+        }
 
+        .class-name-line {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            max-width: 100%;
+        }
+
+        @media (max-width: 640px) {
             .class-name-line {
                 white-space: normal !important;
-                overflow-wrap: anywhere;
                 display: -webkit-box;
                 -webkit-line-clamp: 2;
                 -webkit-box-orient: vertical;
@@ -1921,7 +1926,7 @@
                                 <div class="flex items-start justify-between gap-2 class-name-row">
                                     <div class="min-w-0">
                                         <h4 class="font-nord font-bold text-[17px] text-dark leading-tight class-name-line">${s.className}</h4>
-                                        ${s.level ? '<span class="font-poppins text-[11px] text-dark/35 font-medium">' + s.level + '</span>' : ''}
+                                        ${(s.level || s.classLabel) ? '<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">' + (s.level ? '<span class="font-poppins text-[11px] text-dark/35 font-medium">' + s.level + '</span>' : '') + (s.classLabel ? '<span class="font-poppins text-[10px] text-[#C0264F] font-semibold bg-[rgba(192,38,79,0.08)] px-2 py-0.5 rounded-full border border-[rgba(192,38,79,0.15)]">' + s.classLabel + '</span>' : '') + '</div>' : ''}
                                     </div>
                                     <span class="font-poppins text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${s.isFull ? 'text-secondary' : 'text-accent'} bg-[rgba(26,122,94,0.06)] px-2.5 py-1 rounded-full border border-[rgba(26,122,94,0.1)] flex-shrink-0">${capLabel}</span>
                                 </div>

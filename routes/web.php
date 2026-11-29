@@ -145,6 +145,11 @@ Route::post('/guest/checkout/{package:slug}', [GuestCheckoutController::class, '
 Route::get('/guest/success/{order_code}', [GuestCheckoutController::class, 'success'])
     ->name('guest.checkout.success');
 
+// Auto-login via signed link setelah pembayaran (langsung ke booking)
+Route::get('/guest/auto-login/{order_code}', [GuestCheckoutController::class, 'autoLogin'])
+    ->middleware('throttle:30,1')
+    ->name('guest.checkout.auto-login');
+
 // Bayar ulang order pending
 Route::post('/guest/retry/{order_code}', [GuestCheckoutController::class, 'retry'])
     ->middleware('throttle:10,1')
