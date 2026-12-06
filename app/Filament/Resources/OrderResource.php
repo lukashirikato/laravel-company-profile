@@ -14,7 +14,7 @@ use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
-class OrderResource extends Resource
+class OrderResource extends BaseResource
 {
     protected static ?string $model = Order::class;
 
@@ -427,7 +427,8 @@ class OrderResource extends Resource
                     ->label('Ajukan Refund')
                     ->icon('heroicon-o-cash')
                     ->color('warning')
-                    ->visible(fn ($record) => app(\App\Services\RefundService::class)->canRequest($record))
+                    ->visible(fn ($record) => app(\App\Services\RefundService::class)->canRequest($record)
+                        && \Filament\Facades\Filament::auth()->user()?->hasPermission(UserPermission::ORDERS_EDIT))
                     ->form([
                         Forms\Components\Textarea::make('refund_reason')
                             ->label('Alasan Refund')
@@ -483,7 +484,8 @@ class OrderResource extends Resource
                     ->label('Setujui Refund')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn ($record) => $record->refund_status === 'requested')
+                    ->visible(fn ($record) => $record->refund_status === 'requested'
+                        && \Filament\Facades\Filament::auth()->user()?->hasPermission(UserPermission::REFUNDS_EDIT))
                     ->form([
                         Forms\Components\TextInput::make('refund_amount')
                             ->label('Nominal Disetujui (Rp)')
@@ -517,7 +519,8 @@ class OrderResource extends Resource
                     ->label('Tolak Refund')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn ($record) => in_array($record->refund_status, ['requested', 'approved'], true))
+                    ->visible(fn ($record) => in_array($record->refund_status, ['requested', 'approved'], true)
+                        && \Filament\Facades\Filament::auth()->user()?->hasPermission(UserPermission::REFUNDS_EDIT))
                     ->form([
                         Forms\Components\Textarea::make('refund_notes')
                             ->label('Alasan Penolakan')
@@ -545,7 +548,8 @@ class OrderResource extends Resource
                     ->label('Proses Transfer')
                     ->icon('heroicon-o-credit-card')
                     ->color('primary')
-                    ->visible(fn ($record) => $record->refund_status === 'approved')
+                    ->visible(fn ($record) => $record->refund_status === 'approved'
+                        && \Filament\Facades\Filament::auth()->user()?->hasPermission(UserPermission::REFUNDS_PROCESS))
                     ->form([
                         Forms\Components\Select::make('refund_method')
                             ->label('Metode Transfer')
@@ -585,7 +589,8 @@ class OrderResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('Proses Transfer Refund')
                     ->modalSubheading('Pastikan dana sudah ditransfer. Tindakan ini menutup paket, membatalkan booking aktif, dan mencatat pengeluaran. Tidak dapat dibatalkan.'),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn () => \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::ORDERS_DELETE))
                     ->requiresConfirmation()

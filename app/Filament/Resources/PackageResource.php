@@ -15,7 +15,7 @@ use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
-class PackageResource extends Resource
+class PackageResource extends BaseResource
 {
     protected static ?string $model = Package::class;
 
@@ -346,7 +346,8 @@ class PackageResource extends Resource
 
         ->actions([
             Tables\Actions\ViewAction::make(),
-            Tables\Actions\EditAction::make(),
+            Tables\Actions\EditAction::make()
+                ->visible(fn ($record) => static::canEdit($record)),
             Tables\Actions\DeleteAction::make()
                 ->visible(fn () => \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::PACKAGES_DELETE))
                 ->requiresConfirmation()

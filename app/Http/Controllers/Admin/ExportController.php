@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Transaction;
+use App\Services\RefundService;
+use App\Support\UserPermission;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -43,6 +47,31 @@ class ExportController extends Controller
             ->orderByDesc('created_at');
     }
 
+    private function refundQuery(Request $request)
+    {
+        return Order::query()
+            ->with(['customer:id,name', 'package:id,name'])
+            ->whereNotNull('refund_status')
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('refund_requested_at', '>=', $request->query('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('refund_requested_at', '<=', $request->query('to')))
+            ->when($request->filled('status'), fn ($q) => $q->where('refund_status', $request->query('status')))
+            ->orderByDesc('refund_requested_at');
+    }
+
+    private function expenseQuery(Request $request)
+    {
+        return Expense::query()
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('expense_date', '>=', $request->query('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('expense_date', '<=', $request->query('to')))
+            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->query('category')))
+            ->orderByDesc('expense_date');
+    }
+
+    private function authorizeExport(Request $request, string $permission): void
+    {
+        abort_unless($request->user() && $request->user()->hasPermission($permission), 403);
+    }
+
     private function filename(string $base, string $ext): string
     {
         return $base . '_' . now()->format('Ymd_His') . '.' . $ext;
@@ -63,6 +92,8 @@ class ExportController extends Controller
 
     public function ordersCsv(Request $request): StreamedResponse
     {
+        $this->authorizeExport($request, UserPermission::ORDERS_EXPORT);
+
         $rows = (function () use ($request) {
             foreach ($this->orderQuery($request)->cursor() as $o) {
                 yield [
@@ -88,6 +119,8 @@ class ExportController extends Controller
 
     public function ordersPdf(Request $request)
     {
+        $this->authorizeExport($request, UserPermission::ORDERS_EXPORT);
+
         $orders = $this->orderQuery($request)->limit(5000)->get();
 
         return Pdf::loadView('exports.orders', [
@@ -100,6 +133,8 @@ class ExportController extends Controller
 
     public function transactionsCsv(Request $request): StreamedResponse
     {
+        $this->authorizeExport($request, UserPermission::TRANSACTIONS_EXPORT);
+
         $rows = (function () use ($request) {
             foreach ($this->transactionQuery($request)->cursor() as $t) {
                 yield [
@@ -124,6 +159,8 @@ class ExportController extends Controller
 
     public function transactionsPdf(Request $request)
     {
+        $this->authorizeExport($request, UserPermission::TRANSACTIONS_EXPORT);
+
         $transactions = $this->transactionQuery($request)->limit(5000)->get();
 
         return Pdf::loadView('exports.transactions', [
@@ -136,6 +173,8 @@ class ExportController extends Controller
 
     public function customersCsv(Request $request): StreamedResponse
     {
+        $this->authorizeExport($request, UserPermission::CUSTOMERS_EXPORT);
+
         $rows = (function () use ($request) {
             foreach ($this->customerQuery($request)->cursor() as $c) {
                 yield [
@@ -155,5 +194,174 @@ class ExportController extends Controller
             $rows,
             $this->filename('customers', 'csv')
         );
+    }
+
+    public function refundsCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeExport($request, UserPermission::REFUNDS_EXPORT);
+
+        $rows = (function () use ($request) {
+            foreach ($this->refundQuery($request)->cursor() as $o) {
+                yield [
+                    $o->order_code,
+                    optional($o->refund_requested_at)->format('Y-m-d H:i'),
+                    $o->customer->name ?? $o->customer_name,
+                    $o->package->name ?? '-',
+                    (float) ($o->refund_amount ?? 0),
+                    $o->refund_status,
+                    $o->refund_method,
+                    $o->refund_bank,
+                    $o->refund_account_name,
+                    $o->refund_account_number,
+                    $o->refund_requested_by,
+                    optional($o->refund_approved_at)->format('Y-m-d H:i'),
+                    optional($o->refund_processed_at)->format('Y-m-d H:i'),
+                    $o->refund_reference,
+                ];
+            }
+        })();
+
+        return $this->streamCsv(
+            [
+                'Order Code', 'Diajukan', 'Customer', 'Paket', 'Nominal Refund', 'Status',
+                'Metode', 'Bank', 'Nama Rekening', 'No Rekening', 'Diajukan Oleh',
+                'Disetujui', 'Diproses', 'Referensi',
+            ],
+            $rows,
+            $this->filename('refunds', 'csv')
+        );
+    }
+
+    public function refundsPdf(Request $request)
+    {
+        $this->authorizeExport($request, UserPermission::REFUNDS_EXPORT);
+
+        $refunds = $this->refundQuery($request)->limit(5000)->get();
+
+        return Pdf::loadView('exports.refunds', [
+            'refunds' => $refunds,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+            'status' => $request->query('status'),
+        ])->setPaper('a4', 'landscape')->download($this->filename('refunds', 'pdf'));
+    }
+
+    public function expensesCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeExport($request, UserPermission::EXPENSES_EXPORT);
+
+        $rows = (function () use ($request) {
+            foreach ($this->expenseQuery($request)->cursor() as $e) {
+                yield [
+                    optional($e->expense_date)->format('Y-m-d'),
+                    $e->title,
+                    $e->category,
+                    (float) $e->amount,
+                    $e->note,
+                ];
+            }
+        })();
+
+        return $this->streamCsv(
+            ['Tanggal', 'Judul', 'Kategori', 'Nominal', 'Catatan'],
+            $rows,
+            $this->filename('expenses', 'csv')
+        );
+    }
+
+    public function expensesPdf(Request $request)
+    {
+        $this->authorizeExport($request, UserPermission::EXPENSES_EXPORT);
+
+        $expenses = $this->expenseQuery($request)->limit(5000)->get();
+
+        return Pdf::loadView('exports.expenses', [
+            'expenses' => $expenses,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+            'category' => $request->query('category'),
+        ])->setPaper('a4', 'landscape')->download($this->filename('expenses', 'pdf'));
+    }
+
+    public function financeCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeExport($request, UserPermission::FINANCE_EXPORT);
+
+        $rows = $this->financeRows($request);
+
+        return $this->streamCsv(
+            ['Bulan', 'Pemasukan', 'Refund', 'Pengeluaran Lain', 'Total Pengeluaran', 'Laba Bersih'],
+            $rows,
+            $this->filename('finance', 'csv')
+        );
+    }
+
+    public function financePdf(Request $request)
+    {
+        $this->authorizeExport($request, UserPermission::FINANCE_EXPORT);
+
+        $rows = $this->financeRows($request);
+
+        return Pdf::loadView('exports.finance', [
+            'rows' => $rows,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+        ])->setPaper('a4', 'landscape')->download($this->filename('finance', 'pdf'));
+    }
+
+    private function financeRows(Request $request): iterable
+    {
+        $from = $request->filled('from')
+            ? Carbon::parse($request->query('from'))->startOfDay()
+            : now()->subMonths(11)->startOfMonth();
+
+        $to = $request->filled('to')
+            ? Carbon::parse($request->query('to'))->endOfDay()
+            : now()->endOfMonth();
+
+        $income = Order::query()
+            ->whereIn('status', ['paid', 'active', 'settlement', 'success', 'capture'])
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as m, SUM(amount - COALESCE(discount, 0)) as total")
+            ->groupBy('m')
+            ->pluck('total', 'm');
+
+        $refunds = Expense::query()
+            ->where('category', 'refund')
+            ->whereBetween('expense_date', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw("DATE_FORMAT(expense_date, '%Y-%m') as m, SUM(amount) as total")
+            ->groupBy('m')
+            ->pluck('total', 'm');
+
+        $otherExpenses = Expense::query()
+            ->where(function ($query) {
+                $query->where('category', '!=', 'refund')->orWhereNull('category');
+            })
+            ->whereBetween('expense_date', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw("DATE_FORMAT(expense_date, '%Y-%m') as m, SUM(amount) as total")
+            ->groupBy('m')
+            ->pluck('total', 'm');
+
+        $months = collect($income->keys())
+            ->merge($refunds->keys())
+            ->merge($otherExpenses->keys())
+            ->unique()
+            ->sort()
+            ->values();
+
+        return $months->map(function (string $month) use ($income, $refunds, $otherExpenses) {
+            $in = (float) ($income[$month] ?? 0);
+            $refund = (float) ($refunds[$month] ?? 0);
+            $other = (float) ($otherExpenses[$month] ?? 0);
+
+            return [
+                $month,
+                $in,
+                $refund,
+                $other,
+                $refund + $other,
+                $in - $refund - $other,
+            ];
+        });
     }
 }

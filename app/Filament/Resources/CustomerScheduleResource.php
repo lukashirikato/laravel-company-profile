@@ -12,7 +12,7 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
-class CustomerScheduleResource extends Resource
+class CustomerScheduleResource extends BaseResource
 {
     protected static ?string $model = CustomerSchedule::class;
 
@@ -225,8 +225,10 @@ class CustomerScheduleResource extends Resource
                     ->label('Has Scheduled Class'),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\DeleteAction::make()
+                    ->visible(fn ($record) => static::canDelete($record))
                     ->requiresConfirmation()
                     ->modalHeading('Konfirmasi Hapus Booking')
                     ->modalSubheading('Anda yakin ingin menghapus data booking ini? Tindakan ini tidak dapat dibatalkan.')
@@ -234,6 +236,7 @@ class CustomerScheduleResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make()
+                    ->visible(fn () => static::canDeleteAny())
                     ->requiresConfirmation()
                     ->modalHeading('Konfirmasi Hapus Booking Terpilih')
                     ->modalSubheading('Semua data booking yang dipilih akan dihapus permanen.')

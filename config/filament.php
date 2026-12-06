@@ -320,6 +320,7 @@ return [
     'middleware' => [
         'auth' => [
             Authenticate::class,
+            \App\Http\Middleware\EnsureTwoFactorVerified::class,
         ],
         'base' => [
             EncryptCookies::class,

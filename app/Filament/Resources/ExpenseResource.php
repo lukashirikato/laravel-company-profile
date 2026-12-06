@@ -11,7 +11,7 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
-class ExpenseResource extends Resource
+class ExpenseResource extends BaseResource
 {
     protected static ?string $model = Expense::class;
 
@@ -119,12 +119,15 @@ class ExpenseResource extends Resource
                     }),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\DeleteAction::make()
+                    ->visible(fn ($record) => static::canDelete($record))
                     ->requiresConfirmation(),
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make()
+                    ->visible(fn () => static::canDeleteAny())
                     ->requiresConfirmation(),
             ])
             ->defaultSort('expense_date', 'desc');

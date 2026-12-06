@@ -66,6 +66,12 @@ class Order extends Model
         'refund_approved_at',
         'refund_processed_by',
         'refund_processed_at',
+        'refund_previous_status',
+        'refund_previous_remaining_classes',
+        'refund_previous_remaining_quota',
+        'refund_cancelled_schedule_ids',
+        'refund_expense_id',
+        'refund_reverted_at',
         'created_at',
         'updated_at',
     ];
@@ -79,6 +85,11 @@ class Order extends Model
         'refund_requested_at' => 'datetime',
         'refund_approved_at' => 'datetime',
         'refund_processed_at' => 'datetime',
+        'refund_previous_remaining_classes' => 'integer',
+        'refund_previous_remaining_quota' => 'integer',
+        'refund_cancelled_schedule_ids' => 'array',
+        'refund_expense_id' => 'integer',
+        'refund_reverted_at' => 'datetime',
     ];
 
     /**
@@ -103,6 +114,11 @@ class Order extends Model
     public function transaction()
     {
         return $this->hasOne(Transaction::class, 'order_id', 'id');
+    }
+
+    public function refundEvents()
+    {
+        return $this->hasMany(OrderRefundEvent::class, 'order_id')->latest('created_at');
     }
 
     /**
@@ -292,6 +308,11 @@ class Order extends Model
 
         // When order is updated
         static::updating(function ($order) {
+            // Koreksi refund memulihkan kuota dari snapshot; jangan isi ulang otomatis.
+            if ($order->isDirty('refund_reverted_at') && $order->refund_reverted_at) {
+                return;
+            }
+
             // Auto set remaining_quota dan remaining_classes ketika status berubah menjadi salah satu status aktif
             // Hanya jika kuota belum pernah diterapkan, agar notifikasi/pembayaran berulang tidak mengisi ulang kuota.
             $activeStatuses = ['paid', 'active', 'settlement', 'success'];

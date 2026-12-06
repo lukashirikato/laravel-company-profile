@@ -84,9 +84,20 @@
 
             <div class="fin-spacer"></div>
 
-            <a href="{{ \App\Filament\Resources\ExpenseResource::getUrl('create') }}" class="fin-btn">
-                + Catat Pengeluaran
-            </a>
+            @if (auth('web')->user()?->hasPermission(\App\Support\UserPermission::FINANCE_EXPORT))
+                <a href="{{ route('admin.export.finance.csv', ['from' => $report['exportFrom'], 'to' => $report['exportTo']]) }}" class="fin-btn" style="background:#16a34a;">
+                    Export CSV
+                </a>
+                <a href="{{ route('admin.export.finance.pdf', ['from' => $report['exportFrom'], 'to' => $report['exportTo']]) }}" class="fin-btn" style="background:#be123c;">
+                    Export PDF
+                </a>
+            @endif
+
+            @if (\App\Filament\Resources\ExpenseResource::canCreate())
+                <a href="{{ \App\Filament\Resources\ExpenseResource::getUrl('create') }}" class="fin-btn">
+                    + Catat Pengeluaran
+                </a>
+            @endif
         </div>
 
         <p style="font-size:.8rem;color:rgba(28,28,28,.55);margin:0 0 1rem;">

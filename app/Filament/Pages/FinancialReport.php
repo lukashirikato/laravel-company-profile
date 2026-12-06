@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Expense;
 use App\Services\DashboardAnalyticsService;
+use App\Support\UserPermission;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 
@@ -32,8 +33,15 @@ class FinancialReport extends Page
 
     public function mount(): void
     {
+        abort_unless(auth('web')->user()?->hasPermission(UserPermission::FINANCE_VIEW), 403);
+
         $this->from = now()->subDays(29)->toDateString();
         $this->to = now()->toDateString();
+    }
+
+    protected static function shouldRegisterNavigation(): bool
+    {
+        return auth('web')->user()?->hasPermission(UserPermission::FINANCE_VIEW) ?? false;
     }
 
     public static function rangeOptions(): array
@@ -84,6 +92,8 @@ class FinancialReport extends Page
 
         return [
             'rangeLabel' => $overview['rangeLabel'] ?? '',
+            'exportFrom' => $start->toDateString(),
+            'exportTo' => $end->toDateString(),
             'income' => $income,
             'incomeDelta' => (float) ($overview['revenueDelta'] ?? 0),
             'incomeCount' => (int) ($overview['revenueCount'] ?? 0),

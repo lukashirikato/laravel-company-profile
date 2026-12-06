@@ -531,11 +531,20 @@ Route::prefix('pelatih')->name('trainer.')->group(function () {
 |--------------------------------------------------------------------------
 | Scanner untuk check-in member - accessible oleh authenticated users
 */
+Route::middleware(['web', 'auth:web', 'admin:web'])->group(function () {
+    Route::get('/staff/2fa', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('/staff/2fa', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('two-factor.verify');
+});
+
 Route::prefix('admin')->name('admin.')->middleware(['web', 'auth:web', 'admin:web'])->group(function () {
     // Scanner Interface
     Route::get('/scanner', function () {
         return view('admin.scanner');
     })->name('scanner');
+
+    Route::get('/refund/{order}/proof', \App\Http\Controllers\Admin\RefundProofController::class)->name('refund.proof');
 });
 
 /*
@@ -587,6 +596,12 @@ Route::prefix('staff/export')
         Route::get('/transactions/csv', [\App\Http\Controllers\Admin\ExportController::class, 'transactionsCsv'])->name('transactions.csv');
         Route::get('/transactions/pdf', [\App\Http\Controllers\Admin\ExportController::class, 'transactionsPdf'])->name('transactions.pdf');
         Route::get('/customers/csv', [\App\Http\Controllers\Admin\ExportController::class, 'customersCsv'])->name('customers.csv');
+        Route::get('/refunds/csv', [\App\Http\Controllers\Admin\ExportController::class, 'refundsCsv'])->name('refunds.csv');
+        Route::get('/refunds/pdf', [\App\Http\Controllers\Admin\ExportController::class, 'refundsPdf'])->name('refunds.pdf');
+        Route::get('/expenses/csv', [\App\Http\Controllers\Admin\ExportController::class, 'expensesCsv'])->name('expenses.csv');
+        Route::get('/expenses/pdf', [\App\Http\Controllers\Admin\ExportController::class, 'expensesPdf'])->name('expenses.pdf');
+        Route::get('/finance/csv', [\App\Http\Controllers\Admin\ExportController::class, 'financeCsv'])->name('finance.csv');
+        Route::get('/finance/pdf', [\App\Http\Controllers\Admin\ExportController::class, 'financePdf'])->name('finance.pdf');
     });
 
 /*

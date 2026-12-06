@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CustomerSchedule;
 use App\Models\Expense;
 use App\Models\Order;
+use App\Models\OrderRefundEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +17,31 @@ class RefundService
     public const STATUS_PROCESSED = 'processed';
 
     public const PAID_STATUSES = ['paid', 'active', 'settlement', 'success'];
+
+    public function slaDays(): int
+    {
+        return max(1, (int) config('refund.sla_days', 3));
+    }
+
+    public function agingDays(Order $order): ?int
+    {
+        if (! $order->refund_requested_at) {
+            return null;
+        }
+
+        return max(0, (int) $order->refund_requested_at->diffInDays(now()));
+    }
+
+    public function isOverdue(Order $order): bool
+    {
+        if (! in_array($order->refund_status, [self::STATUS_REQUESTED, self::STATUS_APPROVED], true)) {
+            return false;
+        }
+
+        $aging = $this->agingDays($order);
+
+        return $aging !== null && $aging > $this->slaDays();
+    }
 
     /**
      * Total uang yang benar-benar dibayar (setelah diskon).
@@ -58,6 +84,12 @@ class RefundService
             && empty($order->refund_status);
     }
 
+    public function canRevert(Order $order): bool
+    {
+        return $order->refund_status === self::STATUS_PROCESSED
+            && filled($order->refund_previous_status);
+    }
+
     /**
      * Member / admin membuat pengajuan refund.
      */
@@ -66,7 +98,7 @@ class RefundService
         $order = DB::transaction(function () use ($order, $data, $requestedBy) {
             $order = Order::query()->with('package')->lockForUpdate()->whereKey($order->id)->firstOrFail();
 
-            if (!$this->canRequest($order)) {
+            if (! $this->canRequest($order)) {
                 throw ValidationException::withMessages([
                     'refund' => 'Order ini tidak memenuhi syarat untuk pengajuan refund.',
                 ]);
@@ -86,6 +118,17 @@ class RefundService
                 'refund_requested_by' => $requestedBy,
                 'refund_requested_at' => now(),
             ]);
+
+            $this->logEvent(
+                $order,
+                null,
+                self::STATUS_REQUESTED,
+                'requested',
+                (int) $order->refund_amount,
+                $order->refund_reason,
+                $requestedBy,
+                ['suggested_amount' => $suggestion]
+            );
 
             return $order->refresh();
         });
@@ -117,6 +160,8 @@ class RefundService
                 ]);
             }
 
+            $previousStatus = $order->refund_status;
+
             $order->update([
                 'refund_status' => self::STATUS_APPROVED,
                 'refund_amount' => $amount,
@@ -124,6 +169,16 @@ class RefundService
                 'refund_approved_by' => $admin,
                 'refund_approved_at' => now(),
             ]);
+
+            $this->logEvent(
+                $order,
+                $previousStatus,
+                self::STATUS_APPROVED,
+                'approved',
+                $amount,
+                $notes,
+                $admin
+            );
 
             return $order->refresh();
         });
@@ -148,11 +203,13 @@ class RefundService
         $order = DB::transaction(function () use ($order, $notes, $admin) {
             $order = Order::query()->with('package', 'customer')->lockForUpdate()->whereKey($order->id)->firstOrFail();
 
-            if (!in_array($order->refund_status, [self::STATUS_REQUESTED, self::STATUS_APPROVED], true)) {
+            if (! in_array($order->refund_status, [self::STATUS_REQUESTED, self::STATUS_APPROVED], true)) {
                 throw ValidationException::withMessages([
                     'refund' => 'Refund ini tidak dapat ditolak pada status saat ini.',
                 ]);
             }
+
+            $previousStatus = $order->refund_status;
 
             $order->update([
                 'refund_status' => self::STATUS_REJECTED,
@@ -160,6 +217,16 @@ class RefundService
                 'refund_approved_by' => $admin,
                 'refund_approved_at' => now(),
             ]);
+
+            $this->logEvent(
+                $order,
+                $previousStatus,
+                self::STATUS_REJECTED,
+                'rejected',
+                (int) ($order->refund_amount ?? 0),
+                $notes,
+                $admin
+            );
 
             return $order->refresh();
         });
@@ -191,16 +258,38 @@ class RefundService
             }
 
             $amount = (int) ($order->refund_amount ?? 0);
+            $previousStatus = $order->refund_status;
+            $previousOrderStatus = $order->status;
+            $previousClasses = $order->remaining_classes;
+            $previousQuota = $order->remaining_quota;
 
-            CustomerSchedule::query()
+            $cancelledIds = CustomerSchedule::query()
                 ->where('order_id', $order->id)
                 ->where('status', 'confirmed')
+                ->pluck('id')
+                ->all();
+
+            CustomerSchedule::query()
+                ->whereIn('id', $cancelledIds)
                 ->update([
                     'status' => 'cancelled',
                     'cancelled_at' => now(),
                     'cancelled_by' => 'refund',
                     'cancellation_reason' => 'Refund paket',
                 ]);
+
+            $expense = null;
+
+            if ($amount > 0) {
+                $expense = Expense::create([
+                    'title' => 'Refund ' . $order->order_code,
+                    'category' => 'refund',
+                    'amount' => $amount,
+                    'expense_date' => now()->toDateString(),
+                    'note' => 'Refund paket ' . ($order->package->name ?? '-')
+                        . ' untuk ' . ($order->customer_name ?? $order->customer?->name ?? '-'),
+                ]);
+            }
 
             $order->update([
                 'refund_status' => self::STATUS_PROCESSED,
@@ -210,21 +299,33 @@ class RefundService
                 'refund_notes' => $this->mergeNote($order->refund_notes, $data['refund_notes'] ?? null),
                 'refund_processed_by' => $admin,
                 'refund_processed_at' => now(),
+                'refund_previous_status' => $previousOrderStatus,
+                'refund_previous_remaining_classes' => $previousClasses,
+                'refund_previous_remaining_quota' => $previousQuota,
+                'refund_cancelled_schedule_ids' => $cancelledIds,
+                'refund_expense_id' => $expense?->id,
+                'refund_reverted_at' => null,
                 'status' => 'refunded',
                 'remaining_classes' => 0,
                 'remaining_quota' => 0,
             ]);
 
-            if ($amount > 0) {
-                Expense::create([
-                    'title' => 'Refund ' . $order->order_code,
-                    'category' => 'refund',
-                    'amount' => $amount,
-                    'expense_date' => now()->toDateString(),
-                    'note' => 'Refund paket ' . ($order->package->name ?? '-')
-                        . ' untuk ' . ($order->customer_name ?? $order->customer?->name ?? '-'),
-                ]);
-            }
+            $this->logEvent(
+                $order,
+                $previousStatus,
+                self::STATUS_PROCESSED,
+                'processed',
+                $amount,
+                $data['refund_notes'] ?? null,
+                $admin,
+                [
+                    'refund_method' => $order->refund_method,
+                    'refund_reference' => $order->refund_reference,
+                    'refund_proof' => $order->refund_proof,
+                    'cancelled_schedule_ids' => $cancelledIds,
+                    'expense_id' => $expense?->id,
+                ]
+            );
 
             return $order->refresh();
         });
@@ -242,6 +343,104 @@ class RefundService
         return $order;
     }
 
+    /**
+     * Koreksi refund yang sudah diproses: kembalikan order, booking, dan expense.
+     */
+    public function revertProcessed(Order $order, string $reason, ?string $admin = null): Order
+    {
+        $order = DB::transaction(function () use ($order, $reason, $admin) {
+            $order = Order::query()->with('package', 'customer')->lockForUpdate()->whereKey($order->id)->firstOrFail();
+
+            if (! $this->canRevert($order)) {
+                throw ValidationException::withMessages([
+                    'refund' => 'Refund ini tidak dapat dikoreksi karena snapshot data tidak tersedia.',
+                ]);
+            }
+
+            $previousOrderStatus = $order->refund_previous_status;
+            $previousClasses = $order->refund_previous_remaining_classes;
+            $previousQuota = $order->refund_previous_remaining_quota;
+            $cancelledIds = $order->refund_cancelled_schedule_ids ?: [];
+            $expenseId = $order->refund_expense_id;
+
+            if (! empty($cancelledIds)) {
+                CustomerSchedule::query()
+                    ->whereIn('id', $cancelledIds)
+                    ->where('status', 'cancelled')
+                    ->where('cancelled_by', 'refund')
+                    ->update([
+                        'status' => 'confirmed',
+                        'cancelled_at' => null,
+                        'cancelled_by' => null,
+                        'cancellation_reason' => null,
+                    ]);
+            }
+
+            if ($expenseId) {
+                Expense::query()->whereKey($expenseId)->delete();
+            }
+
+            $order->update([
+                'refund_status' => self::STATUS_APPROVED,
+                'refund_notes' => $this->mergeNote($order->refund_notes, 'Koreksi proses refund: ' . $reason),
+                'refund_processed_by' => null,
+                'refund_processed_at' => null,
+                'refund_previous_status' => null,
+                'refund_previous_remaining_classes' => null,
+                'refund_previous_remaining_quota' => null,
+                'refund_cancelled_schedule_ids' => null,
+                'refund_expense_id' => null,
+                'refund_reverted_at' => now(),
+                'status' => $previousOrderStatus,
+                'remaining_classes' => $previousClasses,
+                'remaining_quota' => $previousQuota,
+            ]);
+
+            $this->logEvent(
+                $order,
+                self::STATUS_PROCESSED,
+                self::STATUS_APPROVED,
+                'reverted',
+                (int) ($order->refund_amount ?? 0),
+                $reason,
+                $admin,
+                [
+                    'restored_order_status' => $previousOrderStatus,
+                    'restored_schedule_ids' => $cancelledIds,
+                    'deleted_expense_id' => $expenseId,
+                ]
+            );
+
+            return $order->refresh();
+        });
+
+        $this->notifyAdminNewRequest($order);
+
+        return $order;
+    }
+
+    private function logEvent(
+        Order $order,
+        ?string $fromStatus,
+        string $toStatus,
+        string $action,
+        ?int $amount,
+        ?string $notes,
+        ?string $actor,
+        array $metadata = []
+    ): void {
+        OrderRefundEvent::create([
+            'order_id' => $order->id,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'action' => $action,
+            'amount' => $amount,
+            'notes' => $notes,
+            'actor' => $actor ?: 'system',
+            'metadata' => $metadata ?: null,
+        ]);
+    }
+
     private function memberName(Order $order): string
     {
         return $order->customer?->name ?? $order->customer_name ?? 'Member';
@@ -257,7 +456,7 @@ class RefundService
         try {
             $phone = $order->customer?->phone_number;
 
-            if (!$phone) {
+            if (! $phone) {
                 return;
             }
 
@@ -281,7 +480,7 @@ class RefundService
                     'related_id' => $order->id,
                     'related_type' => Order::class,
                     'data' => [
-                        'url' => '/admin/orders?tableFilters[refund_status][value]=requested',
+                        'url' => '/admin/refunds',
                         'amount' => $order->refund_amount,
                     ],
                 ]

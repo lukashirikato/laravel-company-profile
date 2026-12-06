@@ -15,8 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Response;
 
-class AttendanceResource extends Resource
+class AttendanceResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'attendance';
+
     protected static ?string $model = Attendance::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-check';
@@ -175,7 +177,8 @@ class AttendanceResource extends Resource
             ])
             ->defaultSort('check_in_at', 'desc')
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\Action::make('checkout')
                     ->label('Check Out Manual')
                     ->icon('heroicon-o-logout')

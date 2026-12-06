@@ -14,7 +14,7 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
-class TransactionResource extends Resource
+class TransactionResource extends BaseResource
 {
     protected static ?string $model = Transaction::class;
 
@@ -215,7 +215,8 @@ class TransactionResource extends Resource
                     ->icon('heroicon-o-eye')
                     ->url(fn($record) => route('filament.resources.transactions.edit', [$record->id])),
 
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn () => \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::TRANSACTIONS_DELETE))
                     ->requiresConfirmation()

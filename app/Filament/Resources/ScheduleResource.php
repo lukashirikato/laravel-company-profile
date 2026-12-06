@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
 use Illuminate\Support\HtmlString;
 
-class ScheduleResource extends Resource
+class ScheduleResource extends BaseResource
 {
     protected static ?string $model = Schedule::class;
 
@@ -366,7 +366,8 @@ class ScheduleResource extends Resource
                     ->placeholder('Semua Status'),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
 
                 Tables\Actions\Action::make('send_reminder')
                     ->label('Reminder')

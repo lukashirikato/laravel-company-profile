@@ -19,17 +19,25 @@ class User extends Authenticatable implements FilamentUser
         'role',
         'phone',
         'permissions',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_confirmed_at',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     protected $casts = [
         'role' => UserRoleCast::class,
         'permissions' => 'array',
         'email_verified_at' => 'datetime',
+        'two_factor_secret' => 'encrypted',
+        'two_factor_recovery_codes' => 'encrypted:array',
+        'two_factor_confirmed_at' => 'datetime',
     ];
 
     /**
@@ -82,6 +90,21 @@ class User extends Authenticatable implements FilamentUser
     public function isTrainer(): bool
     {
         return UserRole::normalize($this->role) === UserRole::TRAINER;
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    public function twoFactorIssuer(): string
+    {
+        return (string) config('app.name', 'FTM Society');
+    }
+
+    public function twoFactorAccountName(): string
+    {
+        return (string) ($this->email ?: $this->name ?: 'admin');
     }
 
     public function instructorProfile()

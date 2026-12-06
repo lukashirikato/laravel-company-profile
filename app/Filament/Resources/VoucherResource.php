@@ -15,7 +15,7 @@ use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
-class VoucherResource extends Resource
+class VoucherResource extends BaseResource
 {
     protected static ?string $model = Voucher::class;
 
@@ -219,7 +219,8 @@ class VoucherResource extends Resource
                     ->label('Jenis Diskon'),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn ($record) => static::canEdit($record)),
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn () => \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::VOUCHERS_DELETE))
                     ->requiresConfirmation()

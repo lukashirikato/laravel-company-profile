@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Customer;
 use App\Models\Order;
+use App\Services\RevenueService;
 use Illuminate\Support\Facades\Cache;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Card;
@@ -16,8 +17,7 @@ class CustomerStatsOverview extends StatsOverviewWidget
             return [
                 'customers' => Customer::count(),
                 'orders' => Order::count(),
-                'revenue' => (int) Order::where('status', 'paid')->sum('amount')
-                    - (int) Order::where('status', 'paid')->sum('discount'),
+                'revenue' => RevenueService::transactionRevenue(),
             ];
         });
 
@@ -31,7 +31,7 @@ class CustomerStatsOverview extends StatsOverviewWidget
                 ->descriptionIcon('heroicon-m-shopping-bag')
                 ->color('primary'),
             Card::make('Total Revenue', 'Rp ' . number_format($metrics['revenue'], 0, ',', '.'))
-                ->description('Paid transactions')
+                ->description('Successful transactions')
                 ->descriptionIcon('heroicon-m-currency-dollar')
                 ->color('success'),
         ];

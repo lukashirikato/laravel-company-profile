@@ -44,6 +44,7 @@ class ListCustomers extends ListRecords
                 ->label('Export Excel (CSV)')
                 ->icon('heroicon-o-download')
                 ->color('success')
+                ->visible(fn () => CustomerResource::canExport())
                 ->form([
                     DatePicker::make('from')->label('Dari Tanggal'),
                     DatePicker::make('to')->label('Sampai Tanggal'),
@@ -114,6 +115,7 @@ class ListCustomers extends ListRecords
         return Actions\CreateAction::make()
             ->label('Add Customer')
             ->icon('heroicon-o-plus')
+            ->visible(fn () => CustomerResource::canCreate())
             ->tooltip('Tambah customer baru');
     }
 

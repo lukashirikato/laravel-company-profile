@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Package;
 use App\Models\Order;
+use App\Services\RevenueService;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Card;
 use Illuminate\Support\Number;
@@ -18,8 +19,11 @@ class PackageStatsOverview extends BaseWidget
         $stats = Cache::remember('filament.dashboard.package_stats', 180, function () {
             $totalPackages = Package::count();
             $activePackages = Package::has('orders')->count();
-            $totalRevenue = Order::whereNotNull('package_id')->sum('amount');
-            $totalOrders = Order::whereNotNull('package_id')->count();
+            $totalRevenue = (int) RevenueService::orderQuery()
+                ->whereNotNull('package_id')
+                ->selectRaw('COALESCE(SUM(amount - COALESCE(discount, 0)), 0) as total')
+                ->first()->total ?? 0;
+            $totalOrders = RevenueService::orderQuery()->whereNotNull('package_id')->count();
             $avgPrice = Package::avg('price');
             $popularPackage = Package::withCount('orders')
                 ->orderBy('orders_count', 'desc')
@@ -114,9 +118,10 @@ class PackageStatsOverview extends BaseWidget
     {
         $start = now()->startOfDay()->subDays(6);
         $rows = Cache::remember('filament.trends.packages.revenue_last_7_days', 180, function () use ($start) {
-            return Order::where('created_at', '>=', $start)
+            return RevenueService::orderQuery()
+                ->where('created_at', '>=', $start)
                 ->whereNotNull('package_id')
-                ->select(DB::raw('DATE(created_at) as date'), DB::raw('sum(amount) as revenue'))
+                ->select(DB::raw('DATE(created_at) as date'), DB::raw('sum(amount - COALESCE(discount, 0)) as revenue'))
                 ->groupBy('date')
                 ->orderBy('date')
                 ->pluck('revenue', 'date')

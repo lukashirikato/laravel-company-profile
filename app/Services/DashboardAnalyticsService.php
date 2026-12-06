@@ -23,10 +23,10 @@ use Illuminate\Support\Facades\DB;
 class DashboardAnalyticsService
 {
     /** Status order yang dianggap "aktif / terbayar". */
-    public const ACTIVE_ORDER_STATUSES = ['paid', 'active', 'settlement', 'success', 'capture'];
+    public const ACTIVE_ORDER_STATUSES = RevenueService::ORDER_STATUSES;
 
     /** Status transaksi yang dianggap pembayaran berhasil. */
-    public const SUCCESS_TX_STATUSES = ['paid', 'success', 'settlement', 'capture'];
+    public const SUCCESS_TX_STATUSES = RevenueService::TRANSACTION_STATUSES;
 
     /** Status booking pada tabel customer_schedules. */
     public const BOOKING_STATUSES = ['confirmed', 'booked', 'active', 'paid'];

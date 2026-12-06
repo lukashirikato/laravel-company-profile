@@ -16,7 +16,8 @@ class ListOrders extends ListRecords
     protected function getActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->visible(fn () => OrderResource::canCreate()),
         ];
     }
 
@@ -27,6 +28,7 @@ class ListOrders extends ListRecords
                 ->label('Export Excel (CSV)')
                 ->icon('heroicon-o-download')
                 ->color('success')
+                ->visible(fn () => OrderResource::canExport())
                 ->form($this->exportFilterForm())
                 ->action(fn (array $data) => redirect()->route('admin.export.orders.csv', array_filter($data))),
 
@@ -34,6 +36,7 @@ class ListOrders extends ListRecords
                 ->label('Export PDF')
                 ->icon('heroicon-o-document-text')
                 ->color('danger')
+                ->visible(fn () => OrderResource::canExport())
                 ->form($this->exportFilterForm())
                 ->action(fn (array $data) => redirect()->route('admin.export.orders.pdf', array_filter($data))),
         ];
