@@ -7,9 +7,11 @@ use App\Models\Order;
 use App\Models\Package;
 use App\Models\Attendance;
 use App\Models\CustomerSchedule;
+use App\Services\RefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class CustomerPackageController extends Controller
@@ -47,12 +49,13 @@ class CustomerPackageController extends Controller
         // ✅ PAST/EXPIRED PACKAGES
         $pastPackages = Order::with(['package', 'transaction'])
             ->where('customer_id', $customerId)
-            ->whereIn('status', ['paid', 'active', 'settlement', 'success', 'expired'])
+            ->whereIn('status', ['paid', 'active', 'settlement', 'success', 'expired', 'refunded'])
             ->where(function($query) {
-                // Paket expired jika:
-                // expired_at sudah lewat
-                $query->whereNotNull('expired_at')
+                // Paket expired karena tanggal lewat, ATAU sudah direfund.
+                $query->where(function ($q) {
+                    $q->whereNotNull('expired_at')
                       ->where('expired_at', '<=', Carbon::now());
+                })->orWhere('status', 'refunded');
             })
             ->orderByDesc('expired_at')
             ->limit(10)
@@ -457,5 +460,61 @@ class CustomerPackageController extends Controller
         
         // Return mapped value atau original value dengan capitalize
         return $paymentMethodMap[strtolower($paymentType)] ?? ucwords(str_replace('_', ' ', $paymentType));
+    }
+
+    /**
+     * Form pengajuan refund paket untuk member.
+     */
+    public function refundForm($id)
+    {
+        $customerId = Auth::guard('customer')->id();
+
+        $order = Order::with('package')
+            ->where('id', $id)
+            ->where('customer_id', $customerId)
+            ->firstOrFail();
+
+        $service = app(RefundService::class);
+
+        if (!$service->canRequest($order)) {
+            $message = $order->refund_status
+                ? 'Order ini sudah memiliki pengajuan refund (status: ' . $order->refundStatusLabel() . ').'
+                : 'Order ini tidak memenuhi syarat untuk refund.';
+
+            return redirect()->route('member.packages.index')->with('error', $message);
+        }
+
+        $suggestion = $service->prorataSuggestion($order);
+        $paid = $service->paidAmount($order);
+
+        return view('member.packages.refund', compact('order', 'suggestion', 'paid'));
+    }
+
+    /**
+     * Simpan pengajuan refund dari member.
+     */
+    public function submitRefund(Request $request, $id)
+    {
+        $customerId = Auth::guard('customer')->id();
+
+        $order = Order::where('id', $id)
+            ->where('customer_id', $customerId)
+            ->firstOrFail();
+
+        $data = $request->validate([
+            'refund_reason' => 'required|string|max:1000',
+            'refund_bank' => 'required|string|max:100',
+            'refund_account_name' => 'required|string|max:150',
+            'refund_account_number' => 'required|string|max:50',
+        ]);
+
+        try {
+            app(RefundService::class)->request($order, $data, 'member:' . $customerId);
+        } catch (ValidationException $e) {
+            return back()->withInput()->withErrors($e->errors());
+        }
+
+        return redirect()->route('member.packages.index')
+            ->with('success', 'Pengajuan refund terkirim. Admin akan meninjau dan menghubungi kamu.');
     }
 }

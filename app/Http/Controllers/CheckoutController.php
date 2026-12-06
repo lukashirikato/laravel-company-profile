@@ -290,6 +290,14 @@ class CheckoutController extends Controller
             ->lockForUpdate()
             ->firstOrFail();
 
+        // Jangan timpa order yang sudah direfund oleh notifikasi pembayaran yang telat/berulang.
+        if ($order->status === 'refunded' || $order->refund_status === 'processed') {
+            \Illuminate\Support\Facades\Log::info('ℹ️ Order sudah direfund - notifikasi diabaikan', [
+                'order_code' => $order->order_code,
+            ]);
+            return;
+        }
+
         $transaction = Transaction::where('transaction_id', $notif->order_id)->first();
 
         $newStatus = $this->mapMidtransStatus($notif->transaction_status);
@@ -339,7 +347,16 @@ class CheckoutController extends Controller
             return;
         }
 
-        // ✅ ALWAYS initialize remaining_quota and remaining_classes for new orders
+        // Idempotensi: notifikasi pembayaran yang berulang tidak boleh mengulang
+        // inisialisasi kuota, menambah kuota customer, atau mengirim notifikasi lagi.
+        if ($quotaWasApplied) {
+            \Illuminate\Support\Facades\Log::info('ℹ️ Pembayaran sudah diterapkan - notifikasi duplikat diabaikan', [
+                'order_code' => $order->order_code,
+            ]);
+            return;
+        }
+
+        // ✅ Initialize remaining_quota and remaining_classes for new orders
         // This ensures each order tracks its own quota/classes separately
         if ($package) {
             try {

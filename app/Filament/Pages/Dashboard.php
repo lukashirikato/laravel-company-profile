@@ -42,7 +42,10 @@ class Dashboard extends BaseDashboard
     protected function getWidgets(): array
     {
         return [
-            // Anda bisa menambahkan widget lain di sini jika diperlukan
+            \App\Filament\Widgets\CustomerStatsOverview::class,
+            \App\Filament\Widgets\PackageStatsOverview::class,
+            \App\Filament\Widgets\LatestOrders::class,
+            \App\Filament\Widgets\LatestCustomers::class,
         ];
     }
 }

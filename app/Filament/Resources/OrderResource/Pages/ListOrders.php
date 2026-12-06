@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Tables\Actions\Action;
 
 class ListOrders extends ListRecords
 {
@@ -14,6 +17,42 @@ class ListOrders extends ListRecords
     {
         return [
             Actions\CreateAction::make(),
+        ];
+    }
+
+    protected function getTableHeaderActions(): array
+    {
+        return [
+            Action::make('exportCsv')
+                ->label('Export Excel (CSV)')
+                ->icon('heroicon-o-download')
+                ->color('success')
+                ->form($this->exportFilterForm())
+                ->action(fn (array $data) => redirect()->route('admin.export.orders.csv', array_filter($data))),
+
+            Action::make('exportPdf')
+                ->label('Export PDF')
+                ->icon('heroicon-o-document-text')
+                ->color('danger')
+                ->form($this->exportFilterForm())
+                ->action(fn (array $data) => redirect()->route('admin.export.orders.pdf', array_filter($data))),
+        ];
+    }
+
+    protected function exportFilterForm(): array
+    {
+        return [
+            DatePicker::make('from')->label('Dari Tanggal'),
+            DatePicker::make('to')->label('Sampai Tanggal'),
+            Select::make('status')->label('Status')->placeholder('Semua Status')
+                ->options([
+                    'pending' => 'Pending',
+                    'processing' => 'Processing',
+                    'completed' => 'Completed',
+                    'cancelled' => 'Cancelled',
+                    'paid' => 'Paid',
+                    'refunded' => 'Refunded',
+                ]),
         ];
     }
 }

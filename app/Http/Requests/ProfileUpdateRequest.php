@@ -15,6 +15,14 @@ class ProfileUpdateRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('phone_number')) {
+            $phone = preg_replace('/\s+/', '', (string) $this->input('phone_number'));
+            $this->merge(['phone_number' => $phone !== '' ? $phone : null]);
+        }
+    }
+
     /**
      * Aturan validasi untuk pembaruan profil.
      *
@@ -33,7 +41,12 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(get_class($user))->ignore($user->id),
             ],
-            'phone_number' => ['nullable', 'string', 'max:20'], // Tambahan jika ada kolom ini
+            'phone_number' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('customers', 'phone_number')->ignore($user->id),
+            ],
         ];
     }
 }

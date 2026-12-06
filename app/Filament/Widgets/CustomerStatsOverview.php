@@ -12,18 +12,28 @@ class CustomerStatsOverview extends StatsOverviewWidget
 {
     protected function getCards(): array
     {
-        // Cache the dashboard metrics for a short TTL to reduce DB load and
-        // improve dashboard responsiveness. TTL is set to 120 seconds.
         $metrics = Cache::remember('filament.dashboard.customer_stats', 120, function () {
             return [
                 'customers' => Customer::count(),
                 'orders' => Order::count(),
+                'revenue' => (int) Order::where('status', 'paid')->sum('amount')
+                    - (int) Order::where('status', 'paid')->sum('discount'),
             ];
         });
 
         return [
-            Card::make('Customers', $metrics['customers']),
-            Card::make('Orders', $metrics['orders']),
+            Card::make('Total Customers', $metrics['customers'])
+                ->description('All registered members')
+                ->descriptionIcon('heroicon-m-user-group')
+                ->color('success'),
+            Card::make('Total Orders', $metrics['orders'])
+                ->description('All time orders')
+                ->descriptionIcon('heroicon-m-shopping-bag')
+                ->color('primary'),
+            Card::make('Total Revenue', 'Rp ' . number_format($metrics['revenue'], 0, ',', '.'))
+                ->description('Paid transactions')
+                ->descriptionIcon('heroicon-m-currency-dollar')
+                ->color('success'),
         ];
     }
 }

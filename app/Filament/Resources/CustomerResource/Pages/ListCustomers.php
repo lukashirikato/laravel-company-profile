@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\CustomerResource\Pages;
 
 use App\Filament\Resources\CustomerResource;
+use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Tables\Actions\Action;
 use Illuminate\Support\Facades\Route;
 
 class ListCustomers extends ListRecords
@@ -30,6 +32,24 @@ class ListCustomers extends ListRecords
             $this->getBookingsAction(),
             $this->getCreateAction(),
         ]);
+    }
+
+    /**
+     * Per-table header actions: export daftar member.
+     */
+    protected function getTableHeaderActions(): array
+    {
+        return [
+            Action::make('exportCsv')
+                ->label('Export Excel (CSV)')
+                ->icon('heroicon-o-download')
+                ->color('success')
+                ->form([
+                    DatePicker::make('from')->label('Dari Tanggal'),
+                    DatePicker::make('to')->label('Sampai Tanggal'),
+                ])
+                ->action(fn (array $data) => redirect()->route('admin.export.customers.csv', array_filter($data))),
+        ];
     }
 
     /**

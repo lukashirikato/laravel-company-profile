@@ -240,8 +240,25 @@ class OrderResource extends Resource
                         'info' => 'processing',
                         'success' => ['completed', 'paid'],
                         'danger' => 'cancelled',
+                        'secondary' => 'refunded',
                     ])
                     ->label('Status'),
+
+                Tables\Columns\BadgeColumn::make('refund_status')
+                    ->label('Refund')
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'requested' => 'Diajukan',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'processed' => 'Selesai',
+                        default => '-',
+                    })
+                    ->colors([
+                        'warning' => 'requested',
+                        'info' => 'approved',
+                        'danger' => 'rejected',
+                        'success' => 'processed',
+                    ]),
                 
                 Tables\Columns\TextColumn::make('expired_at')
                     ->dateTime('d M Y')
@@ -256,8 +273,18 @@ class OrderResource extends Resource
                         'completed' => 'Completed',
                         'cancelled' => 'Cancelled',
                         'paid' => 'Paid',
+                        'refunded' => 'Refunded',
                     ])
                     ->label('Status'),
+
+                Tables\Filters\SelectFilter::make('refund_status')
+                    ->label('Status Refund')
+                    ->options([
+                        'requested' => 'Diajukan',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'processed' => 'Selesai',
+                    ]),
                 
                 Tables\Filters\SelectFilter::make('payment_type')
                     ->label('Payment Method')
@@ -278,6 +305,25 @@ class OrderResource extends Resource
                 
                 Tables\Filters\TernaryFilter::make('quota_applied')
                     ->label('Quota Applied'),
+
+                Tables\Filters\SelectFilter::make('package_id')
+                    ->label('Paket')
+                    ->relationship('package', 'name')
+                    ->searchable(),
+
+                Tables\Filters\Filter::make('created_at')
+                    ->label('Rentang Tanggal')
+                    ->form([
+                        Forms\Components\DatePicker::make('from')
+                            ->label('Dari Tanggal'),
+                        Forms\Components\DatePicker::make('until')
+                            ->label('Sampai Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('orders.created_at', '>=', $d))
+                            ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('orders.created_at', '<=', $d));
+                    }),
             ])
             ->actions([
                 Tables\Actions\Action::make('sync_midtrans')
@@ -377,6 +423,168 @@ class OrderResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('Adjust Classes & Quota')
                     ->modalSubheading('Perubahan ini akan langsung mempengaruhi kemampuan member untuk booking kelas dan check-in.'),
+                Tables\Actions\Action::make('refund_request')
+                    ->label('Ajukan Refund')
+                    ->icon('heroicon-o-cash')
+                    ->color('warning')
+                    ->visible(fn ($record) => app(\App\Services\RefundService::class)->canRequest($record))
+                    ->form([
+                        Forms\Components\Textarea::make('refund_reason')
+                            ->label('Alasan Refund')
+                            ->required()
+                            ->rows(3),
+                        Forms\Components\Select::make('refund_bank')
+                            ->label('Bank Tujuan')
+                            ->options([
+                                'BCA' => 'BCA',
+                                'BNI' => 'BNI',
+                                'BRI' => 'BRI',
+                                'Mandiri' => 'Mandiri',
+                                'BSI' => 'BSI',
+                                'CIMB Niaga' => 'CIMB Niaga',
+                                'Permata' => 'Permata',
+                                'Lainnya' => 'Lainnya',
+                            ])
+                            ->searchable()
+                            ->required(),
+                        Forms\Components\TextInput::make('refund_account_name')
+                            ->label('Nama Pemilik Rekening')
+                            ->required()
+                            ->maxLength(150),
+                        Forms\Components\TextInput::make('refund_account_number')
+                            ->label('Nomor Rekening')
+                            ->required()
+                            ->maxLength(50),
+                        Forms\Components\TextInput::make('refund_amount')
+                            ->label('Nominal Refund (Rp)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(fn ($record) => app(\App\Services\RefundService::class)->prorataSuggestion($record))
+                            ->helperText('Default: nilai prorata sisa kelas.'),
+                    ])
+                    ->action(function ($record, array $data) {
+                        try {
+                            app(\App\Services\RefundService::class)->request(
+                                $record,
+                                $data,
+                                \Filament\Facades\Filament::auth()->user()?->name ?? 'admin'
+                            );
+                            \Filament\Facades\Filament::notify('success', "Pengajuan refund untuk {$record->order_code} dibuat.");
+                        } catch (\Illuminate\Validation\ValidationException $e) {
+                            \Filament\Facades\Filament::notify('danger', collect($e->errors())->flatten()->first() ?: $e->getMessage());
+                        } catch (\Throwable $e) {
+                            \Filament\Facades\Filament::notify('danger', 'Gagal membuat refund: ' . $e->getMessage());
+                        }
+                    })
+                    ->requiresConfirmation()
+                    ->modalHeading('Ajukan Refund')
+                    ->modalSubheading('Pengajuan akan masuk ke daftar refund untuk direview. Uang belum ditransfer pada tahap ini.'),
+                Tables\Actions\Action::make('refund_approve')
+                    ->label('Setujui Refund')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn ($record) => $record->refund_status === 'requested')
+                    ->form([
+                        Forms\Components\TextInput::make('refund_amount')
+                            ->label('Nominal Disetujui (Rp)')
+                            ->numeric()
+                            ->required()
+                            ->minValue(0)
+                            ->default(fn ($record) => (int) ($record->refund_amount ?? $record->refund_suggested_amount ?? 0)),
+                        Forms\Components\Textarea::make('refund_notes')
+                            ->label('Catatan Admin')
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        try {
+                            app(\App\Services\RefundService::class)->approve(
+                                $record,
+                                (int) $data['refund_amount'],
+                                $data['refund_notes'] ?? null,
+                                \Filament\Facades\Filament::auth()->user()?->name ?? 'admin'
+                            );
+                            \Filament\Facades\Filament::notify('success', "Refund {$record->order_code} disetujui. Lanjutkan ke proses transfer.");
+                        } catch (\Illuminate\Validation\ValidationException $e) {
+                            \Filament\Facades\Filament::notify('danger', collect($e->errors())->flatten()->first() ?: $e->getMessage());
+                        } catch (\Throwable $e) {
+                            \Filament\Facades\Filament::notify('danger', 'Gagal menyetujui refund: ' . $e->getMessage());
+                        }
+                    })
+                    ->requiresConfirmation()
+                    ->modalHeading('Setujui Refund')
+                    ->modalSubheading('Nominal final akan dicatat. Transfer dana dilakukan manual pada langkah berikutnya.'),
+                Tables\Actions\Action::make('refund_reject')
+                    ->label('Tolak Refund')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn ($record) => in_array($record->refund_status, ['requested', 'approved'], true))
+                    ->form([
+                        Forms\Components\Textarea::make('refund_notes')
+                            ->label('Alasan Penolakan')
+                            ->required()
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        try {
+                            app(\App\Services\RefundService::class)->reject(
+                                $record,
+                                $data['refund_notes'],
+                                \Filament\Facades\Filament::auth()->user()?->name ?? 'admin'
+                            );
+                            \Filament\Facades\Filament::notify('success', "Refund {$record->order_code} ditolak.");
+                        } catch (\Illuminate\Validation\ValidationException $e) {
+                            \Filament\Facades\Filament::notify('danger', collect($e->errors())->flatten()->first() ?: $e->getMessage());
+                        } catch (\Throwable $e) {
+                            \Filament\Facades\Filament::notify('danger', 'Gagal menolak refund: ' . $e->getMessage());
+                        }
+                    })
+                    ->requiresConfirmation()
+                    ->modalHeading('Tolak Refund')
+                    ->modalSubheading('Pengajuan refund akan ditolak dan tidak ada dana yang dikembalikan.'),
+                Tables\Actions\Action::make('refund_process')
+                    ->label('Proses Transfer')
+                    ->icon('heroicon-o-credit-card')
+                    ->color('primary')
+                    ->visible(fn ($record) => $record->refund_status === 'approved')
+                    ->form([
+                        Forms\Components\Select::make('refund_method')
+                            ->label('Metode Transfer')
+                            ->options([
+                                'bank_transfer' => 'Transfer Bank',
+                                'cash' => 'Tunai',
+                                'ewallet' => 'E-Wallet',
+                            ])
+                            ->default('bank_transfer')
+                            ->required(),
+                        Forms\Components\TextInput::make('refund_reference')
+                            ->label('No. Referensi / Bukti Transfer')
+                            ->maxLength(150),
+                        Forms\Components\FileUpload::make('refund_proof')
+                            ->label('Upload Bukti Transfer')
+                            ->disk('public')
+                            ->directory('refund-proofs')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf']),
+                        Forms\Components\Textarea::make('refund_notes')
+                            ->label('Catatan')
+                            ->rows(2),
+                    ])
+                    ->action(function ($record, array $data) {
+                        try {
+                            app(\App\Services\RefundService::class)->process(
+                                $record,
+                                $data,
+                                \Filament\Facades\Filament::auth()->user()?->name ?? 'admin'
+                            );
+                            \Filament\Facades\Filament::notify('success', "Refund {$record->order_code} selesai. Paket ditutup dan pengeluaran tercatat.");
+                        } catch (\Illuminate\Validation\ValidationException $e) {
+                            \Filament\Facades\Filament::notify('danger', collect($e->errors())->flatten()->first() ?: $e->getMessage());
+                        } catch (\Throwable $e) {
+                            \Filament\Facades\Filament::notify('danger', 'Gagal memproses refund: ' . $e->getMessage());
+                        }
+                    })
+                    ->requiresConfirmation()
+                    ->modalHeading('Proses Transfer Refund')
+                    ->modalSubheading('Pastikan dana sudah ditransfer. Tindakan ini menutup paket, membatalkan booking aktif, dan mencatat pengeluaran. Tidak dapat dibatalkan.'),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn () => \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::ORDERS_DELETE))

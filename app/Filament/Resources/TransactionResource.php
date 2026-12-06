@@ -189,6 +189,25 @@ class TransactionResource extends Resource
                     ->options(fn() => \Illuminate\Support\Facades\Cache::remember('filament.filters.transaction.payment_types', 600, function () {
                         return Transaction::query()->distinct()->pluck('payment_type', 'payment_type')->filter()->toArray();
                     })),
+
+                Tables\Filters\SelectFilter::make('package_id')
+                    ->label('Paket')
+                    ->relationship('package', 'name')
+                    ->searchable(),
+
+                Tables\Filters\Filter::make('created_at')
+                    ->label('Rentang Tanggal')
+                    ->form([
+                        Forms\Components\DatePicker::make('from')
+                            ->label('Dari Tanggal'),
+                        Forms\Components\DatePicker::make('until')
+                            ->label('Sampai Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('transactions.created_at', '>=', $d))
+                            ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('transactions.created_at', '<=', $d));
+                    }),
             ])
             ->actions([
                 Tables\Actions\Action::make('view')

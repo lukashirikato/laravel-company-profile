@@ -253,16 +253,37 @@ class QrScanner extends Page
                 return;
             }
 
-            $order = Order::where(function ($q) use ($customerId, $token) {
-                    $q->where('customer_id', $customerId)
-                      ->orWhere('order_code', $token);
+            $orderQuery = function () use ($customerId, $token) {
+                return Order::where(function ($q) use ($customerId, $token) {
+                        $q->where('customer_id', $customerId)
+                          ->orWhere('order_code', $token);
+                    })
+                    ->whereIn('status', ['paid', 'active', 'settlement', 'success']);
+            };
+
+            $order = $orderQuery()
+                ->where(function ($q) {
+                    $q->whereNull('expired_at')
+                      ->orWhere('expired_at', '>', now());
                 })
-                ->whereIn('status', ['paid', 'active', 'settlement', 'success'])
                 ->latest()
                 ->first();
 
             if (!$order) {
-                $this->errorMessage = 'Sesi berakhir. Silakan scan ulang.';
+                $expiredOrder = $orderQuery()
+                    ->whereNotNull('expired_at')
+                    ->where('expired_at', '<=', now())
+                    ->latest()
+                    ->first();
+
+                if ($expiredOrder) {
+                    $this->errorMessage = 'Paket member sudah expired pada '
+                        . $expiredOrder->expired_at->format('d/m/Y H:i') . '.';
+                    $this->recordScan($expiredOrder, false, 'Paket expired');
+                } else {
+                    $this->errorMessage = 'Sesi berakhir. Silakan scan ulang.';
+                }
+
                 $this->qrToken = '';
                 $this->dispatchBrowserEvent('scanner-focus');
                 return;

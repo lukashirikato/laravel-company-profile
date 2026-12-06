@@ -1,9 +1,21 @@
 ﻿@php
     use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Facades\Cache;
 
     $user        = Auth::user();
     $currentDate = now()->locale('id')->isoFormat('dddd, D MMMM YYYY');
     $searchUrl   = route('admin.dashboard.search');
+
+    $stats = Cache::remember('filament.dashboard.custom_stats', 60, function () {
+        $paidQuery = \App\Models\Order::where('status', 'paid');
+        return [
+            'members'        => \App\Models\Customer::count(),
+            'orders'         => \App\Models\Order::count(),
+            'pending_orders' => \App\Models\Order::whereIn('status', ['pending', 'processing'])->count(),
+            'revenue'        => (int) $paidQuery->sum('amount') - (int) \App\Models\Order::where('status', 'paid')->sum('discount'),
+            'classes_today'  => \App\Models\Schedule::whereDate('schedule_date', today())->count(),
+        ];
+    });
 @endphp
 
 <x-filament::page>
@@ -444,6 +456,123 @@
                             <div class="ftm-notif-loading">Memuat notifikasi…</div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ════════════ RINGKASAN STATISTIK ════════════ --}}
+        <style>
+            .ftm-stats {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1rem;
+                margin-bottom: 1.75rem;
+            }
+            .ftm-stat {
+                background: #FFFFFF;
+                border: 1px solid var(--c-petal);
+                border-radius: var(--r-lg);
+                padding: 1.1rem 1.2rem;
+                box-shadow: var(--sh-md);
+                display: flex;
+                align-items: flex-start;
+                gap: 0.85rem;
+                transition: transform .18s, box-shadow .18s;
+            }
+            .ftm-stat:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
+            .ftm-stat-ico {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                color: #FFFFFF;
+            }
+            .ftm-stat-ico.pink   { background: var(--c-pink); }
+            .ftm-stat-ico.cherry { background: var(--c-cherry); }
+            .ftm-stat-ico.green  { background: var(--c-green); }
+            .ftm-stat-ico.amber  { background: var(--c-amber); }
+            .ftm-stat-body { min-width: 0; }
+            .ftm-stat-label {
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: rgba(28,28,28,0.55);
+                margin: 0 0 0.2rem;
+            }
+            .ftm-stat-value {
+                font-family: 'Nord', 'Poppins', sans-serif;
+                font-size: 1.35rem;
+                font-weight: 800;
+                color: var(--c-layl);
+                margin: 0;
+                line-height: 1.15;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .ftm-stat-sub {
+                font-size: 0.72rem;
+                color: rgba(28,28,28,0.5);
+                margin: 0.2rem 0 0;
+            }
+        </style>
+        <div class="ftm-stats">
+            <div class="ftm-stat">
+                <div class="ftm-stat-ico pink">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="ftm-stat-body">
+                    <p class="ftm-stat-label">Total Member</p>
+                    <p class="ftm-stat-value">{{ number_format($stats['members'], 0, ',', '.') }}</p>
+                    <p class="ftm-stat-sub">Member terdaftar</p>
+                </div>
+            </div>
+
+            <div class="ftm-stat">
+                <div class="ftm-stat-ico cherry">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                </div>
+                <div class="ftm-stat-body">
+                    <p class="ftm-stat-label">Total Order</p>
+                    <p class="ftm-stat-value">{{ number_format($stats['orders'], 0, ',', '.') }}</p>
+                    <p class="ftm-stat-sub">Seluruh transaksi</p>
+                </div>
+            </div>
+
+            <div class="ftm-stat">
+                <div class="ftm-stat-ico green">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div class="ftm-stat-body">
+                    <p class="ftm-stat-label">Pendapatan</p>
+                    <p class="ftm-stat-value">Rp {{ number_format($stats['revenue'], 0, ',', '.') }}</p>
+                    <p class="ftm-stat-sub">Order lunas</p>
+                </div>
+            </div>
+
+            <div class="ftm-stat">
+                <div class="ftm-stat-ico amber">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="ftm-stat-body">
+                    <p class="ftm-stat-label">Order Menunggu</p>
+                    <p class="ftm-stat-value">{{ number_format($stats['pending_orders'], 0, ',', '.') }}</p>
+                    <p class="ftm-stat-sub">Pending & proses</p>
+                </div>
+            </div>
+
+            <div class="ftm-stat">
+                <div class="ftm-stat-ico pink">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </div>
+                <div class="ftm-stat-body">
+                    <p class="ftm-stat-label">Kelas Hari Ini</p>
+                    <p class="ftm-stat-value">{{ number_format($stats['classes_today'], 0, ',', '.') }}</p>
+                    <p class="ftm-stat-sub">{{ $currentDate }}</p>
                 </div>
             </div>
         </div>

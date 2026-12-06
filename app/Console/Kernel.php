@@ -78,16 +78,31 @@ class Kernel extends ConsoleKernel
             ->runInBackground();
 
         // ========================================
-        // REMINDER PAKET AKAN EXPIRED (OPTIONAL)
+        // REMINDER PAKET AKAN EXPIRED
         // ========================================
-        // Kirim notifikasi untuk paket yang akan expired dalam 3 hari
-        // Uncomment jika sudah ada command untuk reminder
-        /*
-        $schedule->command('packages:send-expiring-reminder')
-            ->dailyAt('09:00')
+        // Kirim notifikasi untuk paket yang akan expired dalam 3 hari.
+        $schedule->command('packages:send-expiring-reminder --days=3')
+            ->daily()
+            ->at('09:00')
             ->timezone('Asia/Jakarta')
-            ->withoutOverlapping();
-        */
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->onSuccess(function () {
+                \Log::info('✅ Reminder paket akan expired berhasil dijalankan');
+            })
+            ->onFailure(function () {
+                \Log::error('❌ Reminder paket akan expired gagal dijalankan');
+            });
+
+        // ========================================
+        // QUEUE WORKER (FALLBACK TANPA SUPERVISOR)
+        // ========================================
+        // Memproses job antrean (notifikasi WhatsApp / reminder) lewat cron scheduler.
+        // Di production dengan supervisor, worker ini boleh dimatikan.
+        $schedule->command('queue:work --stop-when-empty --tries=3 --sleep=1')
+            ->everyMinute()
+            ->withoutOverlapping(10)
+            ->runInBackground();
 
         // ========================================
         // CLEANUP DATA LAMA (OPTIONAL)

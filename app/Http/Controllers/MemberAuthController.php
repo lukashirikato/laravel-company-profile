@@ -105,7 +105,10 @@ class MemberAuthController extends Controller
         }
 
         if (!$customer->is_verified) {
-            return back()->withErrors(['login' => 'Akun Anda belum diverifikasi. Buka halaman verifikasi (/verify-otp) untuk melanjutkan, atau hubungi admin.'])->withInput();
+            $request->session()->put('otp_customer_id', $customer->id);
+
+            return redirect()->route('member.otp.form')
+                ->with('success', 'Akun kamu belum diverifikasi. Silakan selesaikan verifikasi OTP untuk masuk.');
         }
 
         Auth::guard('customer')->login($customer);

@@ -370,6 +370,20 @@ class CustomerResource extends Resource
                 Tables\Filters\Filter::make('belum_beli_package')
                     ->label('Belum Beli Package')
                     ->query(fn(Builder $query): Builder => $query->whereNull('package_id')),
+
+                Tables\Filters\Filter::make('created_at')
+                    ->label('Rentang Tanggal Daftar')
+                    ->form([
+                        Forms\Components\DatePicker::make('from')
+                            ->label('Dari Tanggal'),
+                        Forms\Components\DatePicker::make('until')
+                            ->label('Sampai Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('customers.created_at', '>=', $d))
+                            ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('customers.created_at', '<=', $d));
+                    }),
             ])
 
             ->actions([

@@ -13,6 +13,25 @@ class CustomerSignupController extends Controller
 {
     public function store(Request $request, OtpVerificationController $otpController)
     {
+        $phone = preg_replace('/\s+/', '', (string) $request->input('phone_number'));
+
+        if ($phone !== '') {
+            $existing = Customer::where('phone_number', $phone)->first();
+
+            if ($existing) {
+                if (!$existing->is_verified) {
+                    $request->session()->put('otp_customer_id', $existing->id);
+
+                    return redirect()->route('member.otp.form')
+                        ->with('success', 'Nomor WhatsApp ini sudah terdaftar dan menunggu verifikasi. Halaman verifikasi dibuka kembali untuk kamu.');
+                }
+
+                return back()
+                    ->withErrors(['phone_number' => 'Nomor WhatsApp ini sudah terdaftar dan aktif. Silakan masuk menggunakan nomor tersebut.'])
+                    ->withInput();
+            }
+        }
+
         $validated = $request->validate([
             'name'                  => 'required|string|max:255',
             'phone_number'          => 'required|string|max:20|unique:customers,phone_number',
@@ -27,14 +46,14 @@ class CustomerSignupController extends Controller
             'voucher'               => 'nullable|string|max:50',
             'agree'                 => 'nullable',
         ], [
-            'phone_number.unique'   => 'Nomor HP ini sudah terdaftar. Jika Anda belum menyelesaikan verifikasi OTP, buka halaman verifikasi (/verify-otp).',
-            'email.unique'          => 'Email ini sudah terdaftar. Jika Anda belum menyelesaikan verifikasi OTP, buka halaman verifikasi (/verify-otp).',
+            'phone_number.unique'   => 'Nomor WhatsApp ini sudah terdaftar. Silakan masuk atau lanjutkan verifikasi.',
+            'email.unique'          => 'Email ini sudah terdaftar. Gunakan email lain atau masuk ke akun kamu.',
             'password.min'          => 'Password minimal 8 karakter.',
             'password.confirmed'    => 'Konfirmasi password tidak cocok.',
         ]);
 
-        // Kolom is_muslim bertipe ENUM('ya','tidak') — simpan sebagai string apa adanya.
-        $validated['phone_number']  = preg_replace('/\s+/', '', $validated['phone_number']);
+        // Kolom is_muslim bertipe ENUM('ya','tidak') �?" simpan sebagai string apa adanya.
+        $validated['phone_number']  = $phone !== '' ? $phone : preg_replace('/\s+/', '', $validated['phone_number']);
 
         // Data customer
         $customerData = [

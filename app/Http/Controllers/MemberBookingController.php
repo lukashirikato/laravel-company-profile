@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class MemberBookingController extends Controller
@@ -336,56 +337,102 @@ class MemberBookingController extends Controller
                 }
             }
 
-            // ✅ TRANSACTION BOOKING
-            DB::transaction(function () use ($customer, $validated, $schedule, $validOrder) {
-                CustomerSchedule::create([
-                    'customer_id' => $customer->id,
-                    'schedule_id' => $validated['schedule_id'],
-                    'order_id'    => $validOrder->id,
-                    'status'      => 'confirmed',
-                    'joined_at'   => now(),
-                ]);
+            // ✅ TRANSACTION BOOKING (lock jadwal + order untuk mencegah overbook / race condition)
+            $bookedOrder = null;
 
-                // 🎫 Decrement CLASSES REMAINING (untuk booking)
-                // ❌ JANGAN decrement quota (itu hanya untuk check-in)
-                $validOrder->decrement('remaining_classes');
+            try {
+                DB::transaction(function () use ($customer, $validated, $schedule, $validOrder, &$bookedOrder) {
+                    // Lock baris jadwal → booking pada kelas yang sama diproses serial.
+                    $lockedSchedule = Schedule::whereKey($schedule->id)->lockForUpdate()->firstOrFail();
 
-                // 📅 AKTIVASI MASA AKTIF SAAT BOOKING PERTAMA
-                // Jika expired_at masih NULL dan package punya duration_days → mulai hitung masa aktif
-                if (!$validOrder->expired_at && $validOrder->package && $validOrder->package->duration_days) {
-                    $expiredAt = Carbon::now()->addDays($validOrder->package->duration_days);
-                    $validOrder->update(['expired_at' => $expiredAt]);
+                    // Lock order member → cegah double decrement sisa kelas.
+                    $lockedOrder = Order::whereKey($validOrder->id)->lockForUpdate()->firstOrFail();
 
-                    // Update juga quota_expired_at di Customer
-                    $customer->update([
-                        'quota_expired_at' => $expiredAt,
-                    ]);
+                    if ((int) $lockedOrder->remaining_classes <= 0) {
+                        throw ValidationException::withMessages([
+                            'booking' => 'Classes remaining kamu sudah habis. Tidak bisa booking lagi',
+                        ]);
+                    }
 
-                    Log::info('📅 Masa aktif dimulai dari booking pertama', [
+                    $alreadyBooked = CustomerSchedule::where('customer_id', $customer->id)
+                        ->where('schedule_id', $lockedSchedule->id)
+                        ->where('status', 'confirmed')
+                        ->exists();
+
+                    if ($alreadyBooked) {
+                        throw ValidationException::withMessages([
+                            'booking' => 'Kamu sudah booking kelas ini',
+                        ]);
+                    }
+
+                    // Cek kapasitas DI DALAM transaksi setelah lock jadwal.
+                    $capacity = (int) ($lockedSchedule->capacity ?? 5);
+                    if ($capacity > 0) {
+                        $bookedCount = CustomerSchedule::where('schedule_id', $lockedSchedule->id)
+                            ->where('status', 'confirmed')
+                            ->count();
+
+                        if ($bookedCount >= $capacity) {
+                            throw ValidationException::withMessages([
+                                'booking' => 'Maaf, kelas ini sudah penuh.',
+                            ]);
+                        }
+                    }
+
+                    CustomerSchedule::create([
                         'customer_id' => $customer->id,
-                        'order_id' => $validOrder->id,
-                        'package' => $validOrder->package->name,
-                        'duration_days' => $validOrder->package->duration_days,
-                        'expired_at' => $expiredAt->format('Y-m-d H:i:s'),
+                        'schedule_id' => $lockedSchedule->id,
+                        'order_id'    => $lockedOrder->id,
+                        'status'      => 'confirmed',
+                        'joined_at'   => now(),
                     ]);
-                }
 
-                $validOrder->refresh();
+                    // 🎫 Decrement CLASSES REMAINING (untuk booking)
+                    // ❌ JANGAN decrement quota (itu hanya untuk check-in)
+                    $lockedOrder->decrement('remaining_classes');
 
-                Log::info('✅ Booking successful', [
-                    'customer_id' => $customer->id,
-                    'schedule_id' => $validated['schedule_id'],
-                    'order_id' => $validOrder->id,
-                    'package' => $validOrder->package->name,
-                    'day' => $schedule->day,
-                    'time' => $schedule->class_time,
-                    'classes_remaining' => $validOrder->remaining_classes,
-                    'quota_remaining' => $validOrder->remaining_quota,
-                ]);
-            });
+                    // 📅 AKTIVASI MASA AKTIF SAAT BOOKING PERTAMA
+                    if (!$lockedOrder->expired_at && $lockedOrder->package && $lockedOrder->package->duration_days) {
+                        $expiredAt = Carbon::now()->addDays($lockedOrder->package->duration_days);
+                        $lockedOrder->update(['expired_at' => $expiredAt]);
+
+                        $customer->update([
+                            'quota_expired_at' => $expiredAt,
+                        ]);
+
+                        Log::info('📅 Masa aktif dimulai dari booking pertama', [
+                            'customer_id' => $customer->id,
+                            'order_id' => $lockedOrder->id,
+                            'package' => $lockedOrder->package->name,
+                            'duration_days' => $lockedOrder->package->duration_days,
+                            'expired_at' => $expiredAt->format('Y-m-d H:i:s'),
+                        ]);
+                    }
+
+                    $lockedOrder->refresh();
+                    $bookedOrder = $lockedOrder;
+
+                    Log::info('✅ Booking successful', [
+                        'customer_id' => $customer->id,
+                        'schedule_id' => $lockedSchedule->id,
+                        'order_id' => $lockedOrder->id,
+                        'package' => $lockedOrder->package->name,
+                        'day' => $lockedSchedule->day,
+                        'time' => $lockedSchedule->class_time,
+                        'classes_remaining' => $lockedOrder->remaining_classes,
+                        'quota_remaining' => $lockedOrder->remaining_quota,
+                    ]);
+                });
+            } catch (ValidationException $e) {
+                return $this->bookingResponse(
+                    $request,
+                    false,
+                    collect($e->errors())->flatten()->first() ?: 'Booking gagal.'
+                );
+            }
 
             // 📱 Kirim notifikasi WhatsApp setelah booking berhasil
-            $this->sendMemberBookingNotification($customer, $validOrder);
+            $this->sendMemberBookingNotification($customer, $bookedOrder ?? $validOrder);
 
             return $this->bookingResponse($request, true, 'Class berhasil dibooking!');
 

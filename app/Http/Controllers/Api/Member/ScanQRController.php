@@ -8,6 +8,7 @@ use App\Models\Attendance;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class ScanQRController extends Controller
@@ -34,6 +35,16 @@ class ScanQRController extends Controller
             $customer = Customer::where('qr_token', $request->qr_token)
                 ->where('qr_active', true)
                 ->firstOrFail();
+
+            // Keamanan: QR hanya boleh dipakai oleh pemilik akun yang sedang login.
+            if ((int) Auth::guard('customer')->id() !== (int) $customer->id) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'QR Code ini bukan milik akun Anda.',
+                    'data' => null,
+                ], 403);
+            }
 
             // 2. Cek apakah member sudah check-in hari ini
             $existingAttendance = Attendance::where('customer_id', $customer->id)

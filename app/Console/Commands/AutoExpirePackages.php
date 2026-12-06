@@ -30,8 +30,8 @@ class AutoExpirePackages extends Command
     {
         $this->info('🔍 Checking for expired packages...');
 
-        // Cari order yang statusnya masih 'active' tapi sudah expired
-        $expiredOrders = Order::where('status', 'active')
+        // Cari order yang masih terbayar/aktif tapi sudah melewati tanggal expired.
+        $expiredOrders = Order::whereIn('status', ['active', 'paid', 'settlement', 'success'])
             ->whereNotNull('expired_at')
             ->where('expired_at', '<=', Carbon::now())
             ->get();

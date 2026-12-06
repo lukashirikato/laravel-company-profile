@@ -49,6 +49,23 @@ class Order extends Model
         'expired_at',
         'remaining_quota',
         'remaining_classes',
+        'refund_status',
+        'refund_amount',
+        'refund_suggested_amount',
+        'refund_reason',
+        'refund_method',
+        'refund_bank',
+        'refund_account_name',
+        'refund_account_number',
+        'refund_notes',
+        'refund_reference',
+        'refund_proof',
+        'refund_requested_by',
+        'refund_requested_at',
+        'refund_approved_by',
+        'refund_approved_at',
+        'refund_processed_by',
+        'refund_processed_at',
         'created_at',
         'updated_at',
     ];
@@ -57,6 +74,11 @@ class Order extends Model
         'schedule_ids'  => 'array',
         'quota_applied' => 'boolean',
         'expired_at'    => 'datetime',  // Tambahkan ini untuk auto cast ke Carbon
+        'refund_amount' => 'integer',
+        'refund_suggested_amount' => 'integer',
+        'refund_requested_at' => 'datetime',
+        'refund_approved_at' => 'datetime',
+        'refund_processed_at' => 'datetime',
     ];
 
     /**
@@ -271,8 +293,9 @@ class Order extends Model
         // When order is updated
         static::updating(function ($order) {
             // Auto set remaining_quota dan remaining_classes ketika status berubah menjadi salah satu status aktif
+            // Hanya jika kuota belum pernah diterapkan, agar notifikasi/pembayaran berulang tidak mengisi ulang kuota.
             $activeStatuses = ['paid', 'active', 'settlement', 'success'];
-            if ($order->isDirty('status') && in_array($order->status, $activeStatuses) && $order->package) {
+            if ($order->isDirty('status') && in_array($order->status, $activeStatuses) && $order->package && empty($order->quota_applied)) {
                 if (!$order->remaining_quota) {
                     $order->remaining_quota = $order->package->quota;
                 }
@@ -324,6 +347,28 @@ class Order extends Model
             'percentage' => $this->getRemainingQuotaPercentage(),
             'has_quota' => $this->hasRemainingQuota(),
         ];
+    }
+
+    /**
+     * Apakah order sedang dalam proses refund (menunggu review / disetujui).
+     */
+    public function hasActiveRefund(): bool
+    {
+        return in_array($this->refund_status, ['requested', 'approved'], true);
+    }
+
+    /**
+     * Label status refund untuk tampilan.
+     */
+    public function refundStatusLabel(): ?string
+    {
+        return match ($this->refund_status) {
+            'requested' => 'Refund Diajukan',
+            'approved' => 'Refund Disetujui',
+            'rejected' => 'Refund Ditolak',
+            'processed' => 'Refund Selesai',
+            default => null,
+        };
     }
 
 }

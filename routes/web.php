@@ -76,12 +76,12 @@ Route::get('/', function () {
 })->name('home');
 
 // Public API Endpoints
-Route::post('/customers', [CustomerController::class, 'store'])->name('public.customers.store');
-Route::post('/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
-Route::post('/voucher/check', [VoucherController::class, 'check'])->name('voucher.check');
+Route::post('/customers', [CustomerController::class, 'store'])->middleware('throttle:5,1')->name('public.customers.store');
+Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
+Route::post('/voucher/check', [VoucherController::class, 'check'])->middleware('throttle:20,1')->name('voucher.check');
 
 // Customer Signup
-Route::post('/signup', [CustomerSignupController::class, 'store'])->name('signup.store');
+Route::post('/signup', [CustomerSignupController::class, 'store'])->middleware('throttle:5,1')->name('signup.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -91,12 +91,12 @@ Route::post('/signup', [CustomerSignupController::class, 'store'])->name('signup
 use App\Http\Controllers\OtpVerificationController;
 
 Route::get('/verify-otp',  [OtpVerificationController::class, 'show'])->name('member.otp.form');
-Route::post('/verify-otp', [OtpVerificationController::class, 'verify'])->name('member.otp.verify');
+Route::post('/verify-otp', [OtpVerificationController::class, 'verify'])->middleware('throttle:10,1')->name('member.otp.verify');
 Route::post('/verify-otp/resume', [OtpVerificationController::class, 'resume'])
     ->middleware('throttle:10,1')
     ->name('member.otp.resume');
-Route::post('/verify-otp/resend', [OtpVerificationController::class, 'resend'])->name('member.otp.resend');
-Route::post('/verify-otp/change-phone', [OtpVerificationController::class, 'changePhone'])->name('member.otp.change-phone');
+Route::post('/verify-otp/resend', [OtpVerificationController::class, 'resend'])->middleware('throttle:3,1')->name('member.otp.resend');
+Route::post('/verify-otp/change-phone', [OtpVerificationController::class, 'changePhone'])->middleware('throttle:5,1')->name('member.otp.change-phone');
 
 /*
 |--------------------------------------------------------------------------
@@ -143,6 +143,7 @@ Route::post('/guest/checkout/{package:slug}', [GuestCheckoutController::class, '
 
 // Status pesanan guest (berhasil / pending) — tanpa login
 Route::get('/guest/success/{order_code}', [GuestCheckoutController::class, 'success'])
+    ->middleware('throttle:30,1')
     ->name('guest.checkout.success');
 
 // Auto-login via signed link setelah pembayaran (langsung ke booking)
@@ -200,12 +201,14 @@ Route::middleware('guest:customer')->group(function () {
     Route::get('/login', [MemberAuthController::class, 'showLoginForm'])
         ->name('login');
     Route::post('/login', [MemberAuthController::class, 'login'])
+        ->middleware('throttle:6,1')
         ->name('login.submit');
     
     // Registration Routes
     Route::get('/member/register', [MemberAuthController::class, 'showRegisterForm'])
         ->name('member.register');
     Route::post('/member/register', [MemberAuthController::class, 'register'])
+        ->middleware('throttle:5,1')
         ->name('member.register.submit');
 
     // Forgot Password (Public — tanpa perlu login)
@@ -213,20 +216,24 @@ Route::middleware('guest:customer')->group(function () {
     Route::get('/forgot-password', [MemberAuthController::class, 'showForgotPasswordForm'])
         ->name('member.forgot-password.form');
     Route::post('/forgot-password', [MemberAuthController::class, 'forgotPassword'])
+        ->middleware('throttle:5,1')
         ->name('member.forgot-password.submit');
 
     // STEP 2 — verifikasi OTP
     Route::get('/forgot-password/otp', [MemberAuthController::class, 'showResetPasswordOtpForm'])
         ->name('member.forgot-password.otp.form');
     Route::post('/forgot-password/otp', [MemberAuthController::class, 'verifyResetPasswordOtp'])
+        ->middleware('throttle:10,1')
         ->name('member.forgot-password.otp.verify');
     Route::post('/forgot-password/otp/resend', [MemberAuthController::class, 'resendResetPasswordOtp'])
+        ->middleware('throttle:3,1')
         ->name('member.forgot-password.otp.resend');
 
     // STEP 3 — set password baru (hanya bisa diakses setelah OTP verified)
     Route::get('/forgot-password/reset', [MemberAuthController::class, 'showResetPasswordForm'])
         ->name('member.forgot-password.reset.form');
     Route::post('/forgot-password/reset', [MemberAuthController::class, 'resetPassword'])
+        ->middleware('throttle:5,1')
         ->name('member.forgot-password.reset.submit');
 });
 
@@ -356,7 +363,15 @@ Route::prefix('member')
             // List all packages
             Route::get('/', [CustomerPackageController::class, 'index'])
                 ->name('index');
-            
+
+            // Ajukan refund paket
+            Route::get('/{id}/refund', [CustomerPackageController::class, 'refundForm'])
+                ->name('refund')
+                ->where('id', '[0-9]+');
+            Route::post('/{id}/refund', [CustomerPackageController::class, 'submitRefund'])
+                ->name('refund.submit')
+                ->where('id', '[0-9]+');
+
             // Package details
             Route::get('/{id}', [CustomerPackageController::class, 'show'])
                 ->name('detail')
@@ -555,6 +570,23 @@ Route::prefix('staff/dashboard')
         Route::get('/analytics', [\App\Http\Controllers\Admin\DashboardAnalyticsController::class, 'analytics'])->name('analytics');
         Route::get('/search',    [\App\Http\Controllers\Admin\DashboardAnalyticsController::class, 'search'])->name('search');
         Route::get('/customers', [\App\Http\Controllers\Api\CustomerApiController::class, 'getList'])->name('customers');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| EXPORT DATA (CSV & PDF) — Admin panel
+|--------------------------------------------------------------------------
+| Endpoint unduhan laporan. Guard `web` + role admin sama seperti Filament.
+*/
+Route::prefix('staff/export')
+    ->name('admin.export.')
+    ->middleware(['web', 'auth:web', 'admin:web'])
+    ->group(function () {
+        Route::get('/orders/csv',  [\App\Http\Controllers\Admin\ExportController::class, 'ordersCsv'])->name('orders.csv');
+        Route::get('/orders/pdf',  [\App\Http\Controllers\Admin\ExportController::class, 'ordersPdf'])->name('orders.pdf');
+        Route::get('/transactions/csv', [\App\Http\Controllers\Admin\ExportController::class, 'transactionsCsv'])->name('transactions.csv');
+        Route::get('/transactions/pdf', [\App\Http\Controllers\Admin\ExportController::class, 'transactionsPdf'])->name('transactions.pdf');
+        Route::get('/customers/csv', [\App\Http\Controllers\Admin\ExportController::class, 'customersCsv'])->name('customers.csv');
     });
 
 /*

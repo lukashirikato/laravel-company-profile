@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Attendance;
 use App\Models\CustomerSchedule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -49,6 +50,20 @@ class QRScannerController extends Controller
                     'message' => 'QR Code tidak valid atau sudah kadaluarsa',
                     'type' => 'error',
                 ], 400);
+            }
+
+            // Keamanan: QR hanya boleh dipakai oleh pemilik akun yang sedang login.
+            $requester = Auth::guard('customer')->user();
+            if (!$requester || (int) $requester->id !== (int) $customer->id) {
+                Log::warning('❌ QR token bukan milik user yang login', [
+                    'requester_id' => $requester->id ?? null,
+                    'qr_owner_id'  => $customer->id,
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'QR Code ini bukan milik akun Anda.',
+                    'type' => 'forbidden',
+                ], 403);
             }
 
             Log::info('✅ QR token valid', [

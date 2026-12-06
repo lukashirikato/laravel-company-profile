@@ -1086,6 +1086,15 @@
                                 Booking kelas <i class="fas fa-arrow-right"></i>
                             </a>
                             @endif
+                            @if(in_array($order->status, ['paid', 'active', 'settlement', 'success']) && empty($order->refund_status))
+                            <a href="{{ route('member.packages.refund', $order->id) }}" class="pk-link">
+                                <i class="fas fa-rotate-left"></i> Ajukan Refund
+                            </a>
+                            @elseif($order->refund_status)
+                            <span style="font-size:.72rem;font-weight:700;padding:4px 8px;border-radius:999px;background:#f6e7ee;color:#762645;">
+                                {{ $order->refundStatusLabel() }}
+                            </span>
+                            @endif
                             <button type="button" class="pk-btn" onclick="openPackageModal({{ $order->id }})">
                                 <i class="fas fa-receipt"></i> Lihat Detail
                             </button>
@@ -1177,8 +1186,8 @@
                             <td class="px-6 py-4 text-center font-poppins text-[14px] text-dark">{{ $order->created_at?->format('d M Y') ?? '-' }}</td>
                             <td class="px-6 py-4 text-center">
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-poppins font-semibold text-[11px] bg-[rgba(238,78,139,0.1)] text-secondary">
-                                    <i class="fas fa-times-circle text-[10px]"></i>
-                                    Kedaluwarsa
+                                    <i class="fas {{ $order->status === 'refunded' ? 'fa-rotate-left' : 'fa-times-circle' }} text-[10px]"></i>
+                                    {{ $order->status === 'refunded' ? 'Refund' : 'Kedaluwarsa' }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-center">
@@ -1205,7 +1214,7 @@
                             <p class="font-poppins text-[12px] text-dark/35 font-mono">{{ $order->order_code }}</p>
                         </div>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-poppins font-semibold text-[11px] bg-[rgba(238,78,139,0.1)] text-secondary">
-                            Kedaluwarsa
+                            {{ $order->status === 'refunded' ? 'Refund' : 'Kedaluwarsa' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between font-poppins text-[12px] text-dark/50 mt-2.5 pt-2.5 border-t border-[rgba(238,78,139,0.06)]">

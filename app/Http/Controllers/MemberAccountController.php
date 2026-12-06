@@ -33,9 +33,18 @@ class MemberAccountController extends Controller
         $member = Auth::guard('customer')->user();
         if (!$member) return $this->fail('Not authenticated', 401);
 
+        // Normalisasi nomor sebelum validasi agar cek unik tidak bisa diakali dengan spasi.
+        $normalizedPhone = preg_replace('/\s+/', '', (string) $request->input('phone_number'));
+        $request->merge(['phone_number' => $normalizedPhone !== '' ? $normalizedPhone : null]);
+
         $validated = $request->validate([
             'name'         => ['required', 'string', 'max:120'],
-            'phone_number' => ['nullable', 'string', 'max:20'],
+            'phone_number' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('customers', 'phone_number')->ignore($member->id),
+            ],
         ]);
 
         $member->update($validated);

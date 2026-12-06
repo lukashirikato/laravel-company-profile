@@ -284,23 +284,62 @@
 
             {{-- Error Popup --}}
             @if ($errors->any())
-            <div id="join-error-popup" class="fixed inset-0 flex items-center justify-center z-50 bg-dark/50 backdrop-blur-sm">
-              <div class="bg-cream rounded-2xl shadow-2xl px-8 py-8 max-w-md w-full text-center border-t-4 border-primary animate-fadeIn">
-                <div class="flex justify-center mb-4">
-                  <div class="bg-primary/10 rounded-full p-4">
-                    <i class="ri-error-warning-line text-4xl text-primary"></i>
+            @php
+              $errorList = $errors->all();
+              $resumePhone = preg_replace('/\s+/', '', (string) old('phone_number'));
+              $phoneActive = collect($errorList)->contains(fn ($e) => \Illuminate\Support\Str::contains($e, 'sudah terdaftar dan aktif'));
+              $phoneNeedsVerify = !$phoneActive && collect($errorList)->contains(fn ($e) => \Illuminate\Support\Str::contains($e, ['Nomor WhatsApp', 'Nomor HP']));
+            @endphp
+            <div id="join-error-popup" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="join-error-title">
+              <div class="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] border border-light-pink/40 animate-fadeIn">
+                <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-primary"></div>
+                <button type="button" onclick="closeJoinErrorPopup()" aria-label="Tutup"
+                  class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-dark/40 transition hover:bg-light-pink/20 hover:text-primary">
+                  <i class="ri-close-line text-lg"></i>
+                </button>
+
+                <div class="px-7 pt-9 pb-5 text-center">
+                  <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 ring-8 ring-primary/5">
+                    <i class="ri-error-warning-line text-3xl text-primary"></i>
+                  </div>
+                  <h4 id="join-error-title" class="font-nord text-xl font-bold text-dark">Pendaftaran Belum Selesai</h4>
+                  <p class="mt-1 font-poppins text-sm text-dark/60">{{ count($errorList) > 1 ? 'Ada beberapa hal yang perlu diperbaiki.' : 'Ada satu hal yang perlu diperbaiki.' }}</p>
+                </div>
+
+                <div class="px-7">
+                  <div class="max-h-48 space-y-2 overflow-y-auto rounded-2xl bg-light-pink/10 p-3">
+                    @foreach ($errorList as $error)
+                      <div class="flex items-start gap-2.5 rounded-xl bg-white px-3 py-2.5 shadow-sm">
+                        <span class="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
+                          <i class="ri-information-line text-xs text-primary"></i>
+                        </span>
+                        <p class="font-poppins text-sm leading-snug text-dark/80">{{ $error }}</p>
+                      </div>
+                    @endforeach
                   </div>
                 </div>
-                <h4 class="font-nord text-xl font-bold text-primary mb-2">Pendaftaran Perlu Diperbaiki</h4>
-                <div class="text-dark text-sm text-left space-y-1.5 mb-6 max-h-40 overflow-y-auto">
-                  @foreach ($errors->all() as $error)
-                    <div class="flex items-start gap-2">
-                      <i class="ri-arrow-right-s-line text-primary mt-0.5 flex-shrink-0"></i>
-                      <span>{{ $error }}</span>
-                    </div>
-                  @endforeach
+
+                <div class="space-y-2.5 px-7 pb-7 pt-5">
+                  @if ($phoneNeedsVerify && $resumePhone !== '')
+                    <form method="POST" action="{{ route('member.otp.resume') }}">
+                      @csrf
+                      <input type="hidden" name="phone_number" value="{{ $resumePhone }}">
+                      <button type="submit"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-nord text-sm font-bold text-white shadow-lg shadow-primary/25 transition hover:bg-secondary">
+                        <i class="ri-shield-check-line text-base"></i> Lanjutkan Verifikasi
+                      </button>
+                    </form>
+                  @elseif ($phoneActive)
+                    <a href="{{ route('login') }}"
+                      class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-nord text-sm font-bold text-white shadow-lg shadow-primary/25 transition hover:bg-secondary">
+                      <i class="ri-login-circle-line text-base"></i> Masuk Sekarang
+                    </a>
+                  @endif
+                  <button type="button" onclick="closeJoinErrorPopup()"
+                    class="w-full rounded-xl border-2 border-light-pink/60 bg-white px-6 py-3 font-nord text-sm font-bold text-dark/70 transition hover:border-primary/40 hover:text-primary">
+                    Perbaiki Data
+                  </button>
                 </div>
-                <button type="button" onclick="closeJoinErrorPopup()" class="bg-primary text-white px-8 py-2.5 rounded-full hover:bg-secondary transition-all font-bold font-nord text-sm">Mengerti</button>
               </div>
             </div>
             @endif

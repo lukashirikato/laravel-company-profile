@@ -160,7 +160,7 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'name'                 => 'required|string|max:255',
             'email'                => 'required|email|max:255|unique:customers,email,' . $customer->id,
-            'phone_number'         => 'required|string|max:15',
+            'phone_number'         => 'required|string|max:15|unique:customers,phone_number,' . $customer->id,
             'program'              => 'required|string|max:255',
             'quota'                => 'required|integer|min:0',
             'membership'           => 'required|string',

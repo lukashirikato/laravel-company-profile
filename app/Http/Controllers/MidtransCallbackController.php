@@ -13,7 +13,11 @@ class MidtransCallbackController extends Controller
 {
     public function handle(Request $request)
     {
-        Log::info('Midtrans Callback Received', $request->all());
+        Log::info('Midtrans Callback Received', [
+            'order_id' => $request->order_id,
+            'transaction_status' => $request->transaction_status,
+            'payment_type' => $request->payment_type,
+        ]);
 
         // Validasi signature key
         $serverKey = config('midtrans.server_key');
@@ -24,7 +28,9 @@ class MidtransCallbackController extends Controller
             $serverKey
         );
 
-        if ($hash !== $request->signature_key) {
+        $givenSignature = (string) $request->signature_key;
+
+        if ($givenSignature === '' || !hash_equals($hash, $givenSignature)) {
             Log::error('Invalid Signature Key');
             return response()->json(['message' => 'Invalid signature'], 403);
         }
@@ -36,6 +42,14 @@ class MidtransCallbackController extends Controller
                 'midtrans_order_id' => $request->order_id,
             ]);
             return response()->json(['message' => 'Order not found'], 404);
+        }
+
+        // Jangan timpa order yang sudah direfund oleh notifikasi telat/berulang.
+        if ($order->status === 'refunded' || $order->refund_status === 'processed') {
+            Log::info('Order sudah direfund - callback legacy diabaikan', [
+                'order_code' => $order->order_code,
+            ]);
+            return response()->json(['message' => 'OK']);
         }
 
         // Verifikasi nominal hanya untuk status pembayaran sukses (cegah salah nominal / manipulasi)
@@ -67,6 +81,17 @@ class MidtransCallbackController extends Controller
         ];
 
         $mappedStatus = $statusMap[$request->transaction_status] ?? 'failed';
+
+        // Jangan turunkan order yang sudah lunas ke status non-lunas oleh notifikasi telat.
+        $paidStatuses = ['paid', 'active', 'settlement', 'success'];
+        if (in_array($order->status, $paidStatuses, true) && !in_array($mappedStatus, $paidStatuses, true)) {
+            Log::info('Order sudah lunas - callback status non-lunas diabaikan', [
+                'order_code' => $order->order_code,
+                'current_status' => $order->status,
+                'incoming_status' => $mappedStatus,
+            ]);
+            return response()->json(['message' => 'OK']);
+        }
 
         $order->update([
             'status'         => $mappedStatus,

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 use App\Models\Customer;
 use App\Models\CustomerSchedule;
@@ -165,6 +166,12 @@ class GuestCheckoutController extends Controller
 
                 return [$order, $customer];
             });
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first() ?: 'Data checkout tidak valid.',
+                'errors'  => $e->errors(),
+            ], 422);
         } catch (\Throwable $e) {
             Log::error('❌ GUEST CHECKOUT: gagal membuat order', [
                 'email' => $email,
@@ -239,15 +246,12 @@ class GuestCheckoutController extends Controller
             $bookingComplete = $requiresBooking && $hasBookedSchedule && $remainingClasses <= 0;
             $bookingUnavailable = $requiresBooking && !$hasBookedSchedule && $remainingClasses <= 0;
 
-            // Auto-login hanya untuk browser yang menyelesaikan checkout ini
-            // (atau customer pemilik order yang sudah login). Halaman success
-            // bisa dibuka publik lewat kode pesanan, jadi jangan pernah
-            // membagikan link auto-login ke pengunjung lain.
+            // Auto-login HANYA untuk akun guest baru yang belum punya password.
+            // Akun member aktif tidak boleh di-login-kan hanya karena tahu kode order.
             $sessionCodes = (array) $request->session()->get('guest_order_codes', []);
             $ownsOrderSession = $this->isPaid($order->status)
-                && (in_array($order->order_code, $sessionCodes, true)
-                    || (Auth::guard('customer')->check()
-                        && (int) Auth::guard('customer')->id() === (int) $order->customer_id));
+                && $needsActivation
+                && in_array($order->order_code, $sessionCodes, true);
 
             $autoLoginUrl = $ownsOrderSession
                 ? URL::temporarySignedRoute(
@@ -301,6 +305,18 @@ class GuestCheckoutController extends Controller
         }
 
         $customer = $order->customer;
+
+        // Keamanan: auto-login hanya untuk akun guest yang belum punya password
+        // (butuh aktivasi). Member aktif wajib login manual — mencegah takeover
+        // akun hanya dengan mengetahui kode order.
+        $alreadyOwner = Auth::guard('customer')->check()
+            && (int) Auth::guard('customer')->id() === (int) $customer->id;
+
+        if (!$alreadyOwner && !$this->needsActivation($customer)) {
+            return redirect()
+                ->route('login')
+                ->with('warning', 'Akun Anda sudah aktif. Silakan masuk untuk melihat pesanan ini.');
+        }
 
         if (Auth::guard('customer')->check()
             && (int) Auth::guard('customer')->id() !== (int) $customer->id) {
@@ -631,6 +647,14 @@ class GuestCheckoutController extends Controller
         }
 
         if ($customer) {
+            // Keamanan: akun yang sudah punya password (member aktif) TIDAK boleh
+            // diambil alih lewat guest checkout. Wajib login dulu.
+            if (! empty($customer->password)) {
+                throw ValidationException::withMessages([
+                    'email' => 'Email atau nomor WhatsApp ini sudah terdaftar. Silakan masuk ke akun Anda untuk melanjutkan pembelian.',
+                ]);
+            }
+
             $updates = [];
 
             if (blank($customer->name) && $name !== '') {
