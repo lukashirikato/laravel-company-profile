@@ -36,6 +36,21 @@ class WhatsAppTemplateResource extends Resource
         return \Filament\Facades\Filament::auth()->user()?->hasPermission(\App\Support\UserPermission::WA_TEMPLATES_MANAGE) ?? false;
     }
 
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::canViewAny();
+    }
+
     public static function form(Form $form): Form
     {
         return $form

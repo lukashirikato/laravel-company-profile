@@ -94,21 +94,11 @@ class CustomerScheduleResource extends BaseResource
 
                     Forms\Components\Placeholder::make('start_date_display')
                         ->label('Start Date')
-                        ->content(function ($record) {
-                            if ($record?->order?->expired_at && $record?->order?->package) {
-                                $durationDays = $record->order->package->duration_days ?? 0;
-                                return $durationDays > 0
-                                    ? \Carbon\Carbon::parse($record->order->expired_at)->subDays($durationDays)->format('d/m/Y')
-                                    : 'N/A';
-                            }
-                            return 'N/A';
-                        }),
+                        ->content(fn($record) => $record?->order?->getPackageStartDate()?->format('d/m/Y') ?? 'N/A'),
 
                     Forms\Components\Placeholder::make('end_date_display')
                         ->label('End Date')
-                        ->content(fn($record) => $record?->order?->expired_at
-                            ? \Carbon\Carbon::parse($record->order->expired_at)->format('d/m/Y')
-                            : 'N/A'),
+                        ->content(fn($record) => $record?->order?->getPackageEndDate()?->format('d/m/Y') ?? 'N/A'),
                 ])
                 ->columns(3)
                 ->visibleOn('edit'),
@@ -149,21 +139,13 @@ class CustomerScheduleResource extends BaseResource
 
                 Tables\Columns\TextColumn::make('package_start_date')
                     ->label('Start Date')
-                    ->formatStateUsing(function ($record) {
-                        if ($record->order && $record->order->expired_at && $record->order->package) {
-                            $durationDays = $record->order->package->duration_days ?? 0;
-                            if ($durationDays > 0) {
-                                return \Carbon\Carbon::parse($record->order->expired_at)->subDays($durationDays)->format('d/m/Y');
-                            }
-                        }
-                        return '-';
-                    })
+                    ->formatStateUsing(fn($record) => $record->order?->getPackageStartDate()?->format('d/m/Y') ?? '-')
                     ->sortable(false)
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('order.expired_at')
                     ->label('End Date')
-                    ->formatStateUsing(fn($state) => $state ? \Carbon\Carbon::parse($state)->format('d/m/Y') : '-')
+                    ->formatStateUsing(fn($state, $record) => $record->order?->getPackageEndDate()?->format('d/m/Y') ?? '-')
                     ->sortable()
                     ->toggleable(),
 
@@ -247,8 +229,8 @@ class CustomerScheduleResource extends BaseResource
 
     public static function canCreate(): bool
     {
-        return parent::canCreate()
-            && (\Filament\Facades\Filament::auth()->user()?->hasPermission(UserPermission::CUSTOMERS_CREATE) ?? false);
+        return \Filament\Facades\Filament::auth()->user()
+            ?->hasPermission(UserPermission::CUSTOMERS_CREATE) ?? false;
     }
 
     public static function getPages(): array

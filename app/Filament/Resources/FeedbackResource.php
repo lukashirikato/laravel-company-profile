@@ -13,8 +13,10 @@ use Filament\Tables\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class FeedbackResource extends Resource
+class FeedbackResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'customers';
+
     protected static ?string $model = Feedback::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chat-alt';

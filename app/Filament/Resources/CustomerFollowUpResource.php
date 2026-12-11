@@ -23,8 +23,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
-class CustomerFollowUpResource extends Resource
+class CustomerFollowUpResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'customers';
+
     protected static ?string $model = CustomerFollowUp::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-phone';

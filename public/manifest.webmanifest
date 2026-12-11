@@ -1,0 +1,25 @@
+{
+    "name": "FTM Society",
+    "short_name": "FTM Society",
+    "description": "Portal member FTM Society: booking kelas, paket, dan absensi.",
+    "start_url": "/member/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#FCF9F2",
+    "theme_color": "#EE4E8B",
+    "icons": [
+        {
+            "src": "/icons/logo-ftm.jpg",
+            "sizes": "192x192",
+            "type": "image/jpeg",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/logo-ftm.jpg",
+            "sizes": "512x512",
+            "type": "image/jpeg",
+            "purpose": "any"
+        }
+    ]
+}

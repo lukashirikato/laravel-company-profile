@@ -13,8 +13,10 @@ use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
-class ClassGroupResource extends Resource
+class ClassGroupResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'schedules';
+
     protected static ?string $model = ClassGroup::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-view-list';

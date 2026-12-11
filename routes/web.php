@@ -36,6 +36,7 @@ use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\MemberBookingController;
 use App\Http\Controllers\Member\MyClassesController;
 use App\Http\Controllers\Member\InstructorRatingController;
+use App\Http\Controllers\Member\MemberNotificationController;
 use App\Http\Controllers\Customer\CustomerPackageController;
 use App\Http\Controllers\QRScannerController;
 use App\Http\Controllers\QRApiController;
@@ -402,9 +403,25 @@ Route::prefix('member')
         Route::post('/my-classes/{customerSchedule}/cancel', [MyClassesController::class, 'cancel'])
             ->name('my-classes.cancel');
 
+        // Add booked class to personal calendar (.ics)
+        Route::get('/my-classes/{customerSchedule}/calendar', [MyClassesController::class, 'calendar'])
+            ->name('my-classes.calendar');
+
         // Submit a class / instructor rating
         Route::post('/ratings', [InstructorRatingController::class, 'store'])
             ->name('ratings.store');
+
+        /*
+        |--------------------------------------------------------------------------
+        | IN-APP NOTIFICATIONS
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/notifications', [MemberNotificationController::class, 'index'])
+            ->name('notifications');
+        Route::post('/notifications/read-all', [MemberNotificationController::class, 'markAllRead'])
+            ->name('notifications.read-all');
+        Route::get('/notifications/{id}/read', [MemberNotificationController::class, 'markRead'])
+            ->name('notifications.read');
 
         /*
         |--------------------------------------------------------------------------

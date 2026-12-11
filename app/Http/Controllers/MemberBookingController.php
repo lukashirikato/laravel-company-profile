@@ -9,6 +9,7 @@ use App\Models\ClassModel;
 use App\Models\Package;
 use App\Services\BookingCancellationService;
 use App\Services\WhatsAppService;
+use App\Services\MemberNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -879,6 +880,17 @@ class MemberBookingController extends Controller
     private function sendMemberBookingNotification($customer, Order $order): void
     {
         try {
+            MemberNotifier::push(
+                $customer,
+                'Booking kelas dikonfirmasi',
+                sprintf(
+                    'Jadwal kelas untuk paket %s sudah dikonfirmasi. Cek detail di Kelas Saya.',
+                    $order->package->name ?? 'Paket'
+                ),
+                route('member.my-classes'),
+                'booking'
+            );
+
             if (!$customer->phone_number) {
                 Log::warning('⚠️ Customer has no phone number for booking notification', [
                     'customer_id' => $customer->id,

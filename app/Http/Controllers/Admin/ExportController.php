@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Transaction;
 use App\Services\RefundService;
+use App\Services\RevenueService;
 use App\Support\UserPermission;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -319,10 +320,11 @@ class ExportController extends Controller
             ? Carbon::parse($request->query('to'))->endOfDay()
             : now()->endOfMonth();
 
-        $income = Order::query()
-            ->whereIn('status', ['paid', 'active', 'settlement', 'success', 'capture'])
+        // Konsisten dengan dashboard & RevenueService: revenue dihitung dari transaksi berhasil.
+        $income = Transaction::query()
+            ->whereIn('status', RevenueService::TRANSACTION_STATUSES)
             ->whereBetween('created_at', [$from, $to])
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as m, SUM(amount - COALESCE(discount, 0)) as total")
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as m, SUM(amount) as total")
             ->groupBy('m')
             ->pluck('total', 'm');
 

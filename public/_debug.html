@@ -1,0 +1,1022 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="WldPuav0MiedSc6TUutDn1KZbK70qPqke4ZxG4U7">
+    <title>Notifikasi | FTM Society</title>
+    <link rel="preload" as="style" href="http://127.0.0.1:8000/build/assets/app-f2275f36.css" /><link rel="stylesheet" href="http://127.0.0.1:8000/build/assets/app-f2275f36.css" />    <link rel="manifest" href="http://127.0.0.1:8000/manifest.webmanifest">
+    <meta name="theme-color" content="#7A2B4A">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="http://127.0.0.1:8000/css/ftm-typography.css">
+    <link rel="stylesheet" href="http://127.0.0.1:8000/css/ftm-member-portal.css?v=1792773805">
+
+    <style>
+        :root {
+            --pink: #EE4E8B;
+            --cherry: #7A2B4A;
+            --petal: #F4C9DF;
+            --rising: #FCF9F2;
+            --layl: #1C1C1C;
+            --green: #1A7A5E;
+            --card-bg: #FFFDF9;
+            --muted: #6F5E66;
+            --line: rgba(122, 43, 74, .14);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', system-ui, sans-serif;
+            background: var(--rising);
+            color: var(--layl);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .main-content {
+            padding: 2.5rem;
+            max-width: 920px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ============================================================
+           MASTHEAD â€” status first, then actions
+           ============================================================ */
+        .nt-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            padding-bottom: 1.15rem;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 1.15rem;
+        }
+
+        .nt-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--cherry);
+        }
+
+        .nt-eyebrow i { color: var(--pink); font-size: .82rem; }
+
+        .nt-head h1 {
+            font-family: 'Nord', 'Poppins', sans-serif;
+            font-size: 1.7rem;
+            font-weight: 900;
+            letter-spacing: -.02em;
+            color: var(--cherry) !important;
+            margin-top: .35rem;
+        }
+
+        .nt-sub {
+            font-size: .9rem;
+            color: var(--muted);
+            margin-top: .3rem;
+            max-width: 46ch;
+        }
+
+        /* Portal sets paragraph size with !important; keep the supporting copy quiet. */
+        .main-content .nt-sub,
+        .main-content .nt-empty-copy { font-size: .88rem !important; }
+
+        .nt-aside {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: .85rem;
+        }
+
+        .nt-stat {
+            display: flex;
+            align-items: baseline;
+            gap: .5rem;
+        }
+
+        .nt-stat-num {
+            font-family: 'Nord', 'Poppins', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            line-height: .9;
+            color: var(--pink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .nt-stat-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+
+        .nt-stat.is-clear .nt-stat-num { color: var(--green); font-size: 1.9rem; }
+        .nt-stat.is-clear .nt-stat-label { color: var(--green); }
+
+        .nt-actions {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap;
+        }
+
+        .nt-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            padding: .55rem .95rem;
+            border-radius: 999px;
+            font-family: 'Nord', 'Poppins', sans-serif;
+            font-size: .76rem;
+            font-weight: 700;
+            letter-spacing: .02em;
+            text-decoration: none;
+            border: 1px solid rgba(122, 43, 74, .22);
+            color: var(--cherry);
+            background: #fff;
+            cursor: pointer;
+            transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+        }
+
+        .nt-btn:hover { background: #F8EDF2; border-color: rgba(122, 43, 74, .4); transform: translateY(-1px); }
+
+        /* Portal typography uses !important; keep controls on one scale. */
+        .main-content .nt-btn { font-size: .76rem !important; }
+
+        .nt-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+        .nt-btn.primary {
+            background: var(--pink);
+            border-color: var(--pink);
+            color: #fff;
+        }
+
+        .nt-btn.primary:hover { background: #D93F7A; border-color: #D93F7A; }
+
+        /* ============================================================
+           FILTERS
+           ============================================================ */
+        .nt-filters {
+            display: flex;
+            align-items: center;
+            gap: .35rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.35rem;
+        }
+
+        .nt-filter {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            padding: .45rem .85rem;
+            border-radius: 999px;
+            font-size: .78rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--cherry);
+            border: 1px solid transparent;
+            transition: background .18s ease, border-color .18s ease;
+        }
+
+        .nt-filter:hover { background: #F8EDF2; }
+
+        .nt-filter.is-active {
+            background: #fff;
+            border-color: rgba(122, 43, 74, .22);
+            box-shadow: 0 2px 8px rgba(122, 43, 74, .08);
+            font-weight: 700;
+        }
+
+        .nt-filter:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+        .nt-filter-count {
+            min-width: 1.35rem;
+            padding: 0 .35rem;
+            height: 1.35rem;
+            display: inline-grid;
+            place-items: center;
+            border-radius: 999px;
+            background: rgba(122, 43, 74, .08);
+            font-size: .68rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .nt-filter.is-active .nt-filter-count { background: var(--pink); color: #fff; }
+
+        /* ============================================================
+           FEED â€” signature: chronological rail
+           ============================================================ */
+        .nt-feed { display: grid; gap: 1.6rem; }
+
+        .nt-group-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: .75rem;
+            margin-bottom: .7rem;
+            padding-left: 1.4rem;
+        }
+
+        .main-content h2.nt-group-title {
+            font-family: 'Nord', 'Poppins', sans-serif;
+            font-size: .82rem !important;
+            font-weight: 800 !important;
+            letter-spacing: .08em !important;
+            line-height: 1.4 !important;
+            text-transform: uppercase;
+            color: var(--cherry) !important;
+        }
+
+        .nt-group-count {
+            font-size: .72rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .nt-rail {
+            list-style: none;
+            position: relative;
+            padding-left: 1.4rem;
+            display: grid;
+            gap: .6rem;
+        }
+
+        .nt-rail::before {
+            content: '';
+            position: absolute;
+            left: .34rem;
+            top: .5rem;
+            bottom: .5rem;
+            width: 1px;
+            background: var(--line);
+        }
+
+        .nt-row { position: relative; }
+
+        .nt-node {
+            position: absolute;
+            left: -1.4rem;
+            top: 1.55rem;
+            width: .68rem;
+            height: .68rem;
+            border-radius: 999px;
+            background: var(--card-bg);
+            border: 2px solid rgba(122, 43, 74, .3);
+            z-index: 1;
+        }
+
+        .nt-item.unread .nt-node {
+            background: var(--pink);
+            border-color: var(--pink);
+            box-shadow: 0 0 0 4px rgba(238, 78, 139, .16);
+        }
+
+        .nt-item {
+            display: flex;
+            align-items: flex-start;
+            gap: .85rem;
+            background: var(--card-bg);
+            border: 1px solid rgba(122, 43, 74, .12);
+            border-radius: 14px;
+            padding: .95rem 1.05rem;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+            transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+        }
+
+        .nt-item:hover {
+            transform: translateY(-1px);
+            border-color: rgba(238, 78, 139, .35);
+            box-shadow: 0 10px 24px rgba(122, 43, 74, .09);
+        }
+
+        .nt-item:focus-visible {
+            outline: 2px solid var(--pink);
+            outline-offset: 2px;
+        }
+
+        .nt-item.unread {
+            background: linear-gradient(90deg, rgba(244, 201, 223, .42), var(--card-bg) 46%);
+            border-color: rgba(238, 78, 139, .28);
+        }
+
+        .nt-ico {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            font-size: .92rem;
+            background: #F1EDE6;
+            color: var(--muted);
+        }
+
+        .nt-ico--booking { background: #FCE4EE; color: var(--pink); }
+        .nt-ico--payment { background: #E4F3ED; color: var(--green); }
+        .nt-ico--reminder { background: #F7E7EE; color: var(--cherry); }
+        .nt-ico--info { background: #F1EDE6; color: var(--muted); }
+
+        .nt-item.unread .nt-ico { box-shadow: 0 0 0 1px rgba(255, 255, 255, .9) inset; }
+
+        .nt-main { flex: 1; min-width: 0; display: block; }
+
+        .nt-item-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: .75rem;
+        }
+
+        .nt-title {
+            font-family: 'Nord', 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: .9rem;
+            line-height: 1.35;
+            color: var(--layl);
+        }
+
+        .nt-item.unread .nt-title { color: var(--cherry); }
+
+        .nt-time {
+            flex-shrink: 0;
+            font-size: .7rem;
+            font-weight: 700;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: .02em;
+        }
+
+        .nt-body {
+            display: block;
+            font-size: .82rem;
+            line-height: 1.5;
+            color: var(--muted);
+            margin-top: .18rem;
+            overflow-wrap: anywhere;
+        }
+
+        .nt-meta {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            margin-top: .45rem;
+            font-size: .68rem;
+            color: rgba(122, 43, 74, .62);
+        }
+
+        .nt-type {
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--cherry);
+        }
+
+        .nt-meta-dot { width: 3px; height: 3px; border-radius: 999px; background: rgba(122, 43, 74, .35); }
+
+        .nt-go {
+            align-self: center;
+            font-size: .7rem;
+            color: rgba(122, 43, 74, .35);
+            transition: transform .16s ease, color .16s ease;
+        }
+
+        .nt-item:hover .nt-go { transform: translateX(2px); color: var(--pink); }
+
+        .nt-sr {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ============================================================
+           EMPTY + FLASH
+           ============================================================ */
+        .nt-empty {
+            text-align: center;
+            padding: 3.25rem 1.5rem;
+            background: var(--card-bg);
+            border-radius: 18px;
+            border: 1px dashed rgba(122, 43, 74, .25);
+        }
+
+        .nt-empty-ico {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto .9rem;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+            background: #FCE4EE;
+            color: var(--pink);
+            font-size: 1.25rem;
+        }
+
+        .nt-empty-title {
+            font-family: 'Instrument Serif', Georgia, serif !important;
+            font-size: 1.55rem;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+            color: var(--cherry) !important;
+        }
+
+        .nt-empty-copy {
+            font-size: .84rem;
+            color: var(--muted);
+            margin: .35rem auto 1.1rem;
+            max-width: 40ch;
+            line-height: 1.55;
+        }
+        .nt-flash {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            background: #E4F3ED;
+            color: var(--green);
+            border: 1px solid rgba(26, 122, 94, .18);
+            border-radius: 12px;
+            padding: .7rem .95rem;
+            font-size: .82rem;
+            font-weight: 600;
+            margin-bottom: 1.1rem;
+        }
+
+        .nt-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .75rem;
+            flex-wrap: wrap;
+            margin-top: 1.6rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid var(--line);
+        }
+
+        .nt-page-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .45rem .8rem;
+            border-radius: 999px;
+            border: 1px solid rgba(122, 43, 74, .2);
+            color: var(--cherry);
+            background: #fff;
+            font-size: .74rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .18s ease, border-color .18s ease;
+        }
+
+        .nt-page-btn:hover { background: #F8EDF2; border-color: rgba(122, 43, 74, .38); }
+        .nt-page-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+        .nt-page-btn.is-disabled {
+            color: rgba(111, 94, 102, .45);
+            background: transparent;
+            border-color: rgba(122, 43, 74, .12);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .nt-page-info {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .main-content { padding: 1.25rem; margin-top: 3.5rem; }
+            .nt-head { align-items: flex-start; }
+            .nt-head h1 { font-size: 1.4rem; }
+            .nt-aside { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+            .nt-stat-num { font-size: 2.1rem; }
+            .nt-group-head { padding-left: 1.1rem; }
+            .nt-rail { padding-left: 1.1rem; }
+            .nt-node { left: -1.1rem; top: 1.4rem; }
+            .nt-item { padding: .85rem .9rem; }
+            .nt-go { display: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nt-item, .nt-item:hover, .nt-go, .nt-btn, .nt-btn:hover { transition: none; transform: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="flex h-screen">
+    <style>
+    .ftm-nav-item { position: relative; }
+    .ftm-nav-badge {
+        margin-left: auto;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #EE4E8B;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 20px;
+        text-align: center;
+    }
+</style>
+<div id="sidebar-overlay" class="ftm-sidebar-overlay" onclick="closeSidebar()"></div>
+
+<aside id="sidebar" class="ftm-sidebar">
+    
+    <a href="http://127.0.0.1:8000" class="ftm-sidebar-brand" title="Kembali ke beranda">
+        <div class="ftm-sidebar-logo">
+            <span class="ftm-logo-pink">FTM</span> <span class="ftm-logo-cream">SOCIETY</span>
+        </div>
+        <div class="ftm-sidebar-tagline">PORTAL MEMBER</div>
+    </a>
+
+    
+    <nav class="ftm-sidebar-nav">
+                                <a href="http://127.0.0.1:8000/member/dashboard"
+               class="ftm-nav-item ">
+                <i class="fas fa-home"></i>
+                <span>BERANDA</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/packages"
+               class="ftm-nav-item ">
+                <i class="fas fa-box"></i>
+                <span>PAKET SAYA</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/book-class"
+               class="ftm-nav-item ">
+                <i class="fas fa-calendar-plus"></i>
+                <span>BOOKING KELAS</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/my-classes"
+               class="ftm-nav-item ">
+                <i class="fas fa-dumbbell"></i>
+                <span>KELAS SAYA</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/transactions"
+               class="ftm-nav-item ">
+                <i class="fas fa-receipt"></i>
+                <span>TRANSAKSI</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/attendance"
+               class="ftm-nav-item ">
+                <i class="fas fa-calendar-check"></i>
+                <span>ABSENSI</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/notifications"
+               class="ftm-nav-item active">
+                <i class="fas fa-bell"></i>
+                <span>NOTIFIKASI</span>
+                                    <span class="ftm-nav-badge">2</span>
+                            </a>
+                                <a href="http://127.0.0.1:8000/member/account"
+               class="ftm-nav-item ">
+                <i class="fas fa-user"></i>
+                <span>PROFIL</span>
+                            </a>
+            </nav>
+
+    
+    <div class="ftm-sidebar-footer">
+        <button type="button" onclick="ftmShowLogoutModal()" class="ftm-logout-btn">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>LOGOUT</span>
+        </button>
+
+        <div class="ftm-sidebar-copyright">
+            Â© 2026 FTM Society
+        </div>
+    </div>
+</aside>
+
+
+<div id="ftm-logout-modal" class="ftm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ftm-logout-title">
+    
+    <div class="ftm-modal-backdrop" onclick="ftmCloseLogoutModal()"></div>
+
+    
+    <div class="ftm-modal-box" role="document">
+        
+        <div class="ftm-modal-accent"></div>
+
+        
+        <div class="ftm-modal-icon-wrap">
+            <div class="ftm-modal-icon">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+        </div>
+
+        
+        <h3 id="ftm-logout-title" class="ftm-modal-title">Konfirmasi Logout</h3>
+        <p class="ftm-modal-message">
+            Apakah Anda yakin ingin keluar dari akun <strong>FTM Society</strong>?
+            <br>
+            <span class="ftm-modal-hint">Sesi Anda akan diakhiri dan kembali ke halaman login.</span>
+        </p>
+
+        
+        <div class="ftm-modal-actions">
+            <button type="button" class="ftm-btn-cancel" onclick="ftmCloseLogoutModal()">
+                <i class="fas fa-arrow-left"></i> Batal
+            </button>
+            <form method="POST" action="http://127.0.0.1:8000/member/logout" class="ftm-modal-form">
+                <input type="hidden" name="_token" value="WldPuav0MiedSc6TUutDn1KZbK70qPqke4ZxG4U7">                <button type="submit" class="ftm-btn-confirm">
+                    <i class="fas fa-sign-out-alt"></i> Ya, Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* ============================================================
+       FTM Logout Modal â€” show/hide controls
+       Expose juga sebagai window.showLogoutModal supaya kompatibel
+       dengan trigger lama yang masih pakai showLogoutModal()
+       ============================================================ */
+    function ftmShowLogoutModal() {
+        const modal = document.getElementById('ftm-logout-modal');
+        if (!modal) return;
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function ftmCloseLogoutModal() {
+        const modal = document.getElementById('ftm-logout-modal');
+        if (!modal) return;
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Backward compatibility
+    window.showLogoutModal  = ftmShowLogoutModal;
+    window.closeLogoutModal = ftmCloseLogoutModal;
+
+    // Esc to close
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') ftmCloseLogoutModal();
+    });
+
+    /* ============================================================
+       UNIFIED SIDEBAR TOGGLE â€” Works on all member pages
+       Handles mobile sidebar with overlay and click-outside
+       ============================================================ */
+    
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (!sidebar) return;
+        
+        const isOpen = sidebar.classList.contains('active');
+        
+        if (isOpen) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    }
+    
+    function openSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (!sidebar) return;
+        
+        sidebar.classList.add('active');
+        if (overlay) overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (!sidebar) return;
+        
+        sidebar.classList.remove('active');
+        if (overlay) overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    // Make functions globally available
+    window.toggleSidebar = toggleSidebar;
+    window.openSidebar = openSidebar;
+    window.closeSidebar = closeSidebar;
+    
+    // Initialize on DOM load
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (!sidebar) return;
+        
+        // Close sidebar when clicking nav links on mobile
+        const navLinks = sidebar.querySelectorAll('.ftm-nav-item');
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Don't close immediately - let the link navigate first
+                if (window.innerWidth <= 768) {
+                    setTimeout(() => closeSidebar(), 100);
+                }
+            });
+        });
+        
+        // Handle touch events for mobile (better than mousedown)
+        document.addEventListener('touchstart', function(e) {
+            if (window.innerWidth > 768) return;
+            if (!sidebar.classList.contains('active')) return;
+            
+            // Check if touch is outside sidebar
+            const isClickInsideSidebar = sidebar.contains(e.target);
+            const isClickOnOverlay = overlay && overlay.contains(e.target);
+            const isClickOnHamburger = e.target.closest('#hamburger-btn');
+            
+            if (!isClickInsideSidebar && !isClickOnHamburger) {
+                closeSidebar();
+            }
+        }, { passive: true });
+        
+        // Handle mouse events for desktop testing
+        document.addEventListener('mousedown', function(e) {
+            if (window.innerWidth > 768) return;
+            if (!sidebar.classList.contains('active')) return;
+            
+            // Check if click is outside sidebar
+            const isClickInsideSidebar = sidebar.contains(e.target);
+            const isClickOnHamburger = e.target.closest('#hamburger-btn');
+            
+            if (!isClickInsideSidebar && !isClickOnHamburger) {
+                closeSidebar();
+            }
+        });
+        
+        // Close on ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                closeSidebar();
+            }
+        });
+        
+        // Reset sidebar state on window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                if (overlay) overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    });
+</script>
+
+
+<script>
+    (function () {
+        if (!document.querySelector('link[rel="manifest"]')) {
+            var link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = '/manifest.webmanifest';
+            document.head.appendChild(link);
+        }
+
+        if (!document.querySelector('meta[name="theme-color"]')) {
+            var meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            meta.content = '#EE4E8B';
+            document.head.appendChild(meta);
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {
+                    // Diamkan: PWA opsional, tidak boleh mengganggu portal.
+                });
+            });
+        }
+    })();
+</script>
+
+    <button id="hamburger-btn" class="hamburger-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <main class="flex-1 overflow-y-auto">
+        <div class="main-content">
+
+            <header class="nt-head">
+                <div>
+                    <p class="nt-eyebrow"><i class="fas fa-bell"></i> Member Area &middot; Kotak Masuk</p>
+                    <h1>Notifikasi</h1>
+                    <p class="nt-sub">Kabar booking, pembayaran, dan pengingat kelas Anda, terbaru di atas.</p>
+                </div>
+
+                <div class="nt-aside">
+                    <div class="nt-stat ">
+                        <span class="nt-stat-num">
+                                                            2
+                                                    </span>
+                        <span class="nt-stat-label">Belum dibaca</span>
+                    </div>
+
+                    <div class="nt-actions">
+                        <a href="http://127.0.0.1:8000/member/my-classes" class="nt-btn">
+                            <i class="fas fa-arrow-left"></i> Kembali
+                        </a>
+                                                    <form method="POST" action="http://127.0.0.1:8000/member/notifications/read-all">
+                                <input type="hidden" name="_token" value="WldPuav0MiedSc6TUutDn1KZbK70qPqke4ZxG4U7">                                <button type="submit" class="nt-btn primary">
+                                    <i class="fas fa-check-double"></i> Tandai semua dibaca
+                                </button>
+                            </form>
+                                            </div>
+                </div>
+            </header>
+
+            
+                            <nav class="nt-filters" aria-label="Filter notifikasi">
+                    <a href="http://127.0.0.1:8000/member/notifications"
+                       class="nt-filter is-active"
+                        aria-current="page" >
+                        Semua
+                        <span class="nt-filter-count">3</span>
+                    </a>
+                    <a href="http://127.0.0.1:8000/member/notifications?filter=unread"
+                       class="nt-filter "
+                       >
+                        Belum dibaca
+                        <span class="nt-filter-count">2</span>
+                    </a>
+                </nav>
+            
+                            
+                <div class="nt-feed">
+                                            
+                        <section class="nt-group" aria-label="Hari ini">
+                            <div class="nt-group-head">
+                                <h2 class="nt-group-title">Hari ini</h2>
+                                <span class="nt-group-count">3 notifikasi</span>
+                            </div>
+
+                            <ol class="nt-rail">
+                                                                    
+                                    <li class="nt-row">
+                                        <a href="http://127.0.0.1:8000/member/notifications/2a1862f5-1c7c-4802-856e-97c0d27a4328/read"
+                                           class="nt-item ">
+                                            <span class="nt-node" aria-hidden="true"></span>
+
+                                            <span class="nt-ico nt-ico--payment">
+                                                <i class="fas fa-wallet"></i>
+                                            </span>
+
+                                            <span class="nt-main">
+                                                <span class="nt-item-top">
+                                                    <span class="nt-title">Pembayaran berhasil</span>
+                                                                                                            <time class="nt-time"
+                                                              datetime="2026-12-12T01:30:19+07:00"
+                                                              title="Sabtu, 12 Desember 2026 â€” 01:30">
+                                                            01:30
+                                                        </time>
+                                                                                                    </span>
+
+                                                                                                    <span class="nt-body">Pembayaran paket Reformer Pilates Single Visit sudah kami terima. Struk tersedia di halaman transaksi.</span>
+                                                
+                                                <span class="nt-meta">
+                                                    <span class="nt-type">Pembayaran</span>
+                                                                                                            <span class="nt-meta-dot" aria-hidden="true"></span>
+                                                        <span>3 menit yang lalu</span>
+                                                                                                    </span>
+                                            </span>
+
+                                            <i class="fas fa-chevron-right nt-go" aria-hidden="true"></i>
+                                            <span class="nt-sr">Sudah dibaca</span>
+                                        </a>
+                                    </li>
+                                                                    
+                                    <li class="nt-row">
+                                        <a href="http://127.0.0.1:8000/member/notifications/7a27bc88-f772-473e-93e9-cdd6940ae4a3/read"
+                                           class="nt-item unread">
+                                            <span class="nt-node" aria-hidden="true"></span>
+
+                                            <span class="nt-ico nt-ico--reminder">
+                                                <i class="fas fa-clock"></i>
+                                            </span>
+
+                                            <span class="nt-main">
+                                                <span class="nt-item-top">
+                                                    <span class="nt-title">Pengingat kelas besok</span>
+                                                                                                            <time class="nt-time"
+                                                              datetime="2026-12-12T01:30:19+07:00"
+                                                              title="Sabtu, 12 Desember 2026 â€” 01:30">
+                                                            01:30
+                                                        </time>
+                                                                                                    </span>
+
+                                                                                                    <span class="nt-body">Jangan lupa, kelas Reformer Pilates besok pukul 09.00. Datang 10 menit lebih awal.</span>
+                                                
+                                                <span class="nt-meta">
+                                                    <span class="nt-type">Pengingat</span>
+                                                                                                            <span class="nt-meta-dot" aria-hidden="true"></span>
+                                                        <span>3 menit yang lalu</span>
+                                                                                                    </span>
+                                            </span>
+
+                                            <i class="fas fa-chevron-right nt-go" aria-hidden="true"></i>
+                                            <span class="nt-sr">Belum dibaca</span>
+                                        </a>
+                                    </li>
+                                                                    
+                                    <li class="nt-row">
+                                        <a href="http://127.0.0.1:8000/member/notifications/900089b9-c347-4c3f-9c55-e6cd8a7302f3/read"
+                                           class="nt-item unread">
+                                            <span class="nt-node" aria-hidden="true"></span>
+
+                                            <span class="nt-ico nt-ico--booking">
+                                                <i class="fas fa-calendar-check"></i>
+                                            </span>
+
+                                            <span class="nt-main">
+                                                <span class="nt-item-top">
+                                                    <span class="nt-title">Booking kelas dikonfirmasi</span>
+                                                                                                            <time class="nt-time"
+                                                              datetime="2026-12-12T01:30:19+07:00"
+                                                              title="Sabtu, 12 Desember 2026 â€” 01:30">
+                                                            01:30
+                                                        </time>
+                                                                                                    </span>
+
+                                                                                                    <span class="nt-body">Kelas Reformer Pilates bersama aldino, Sabtu 12 Desember 2026 pukul 09.00 sudah masuk jadwal Anda.</span>
+                                                
+                                                <span class="nt-meta">
+                                                    <span class="nt-type">Booking</span>
+                                                                                                            <span class="nt-meta-dot" aria-hidden="true"></span>
+                                                        <span>3 menit yang lalu</span>
+                                                                                                    </span>
+                                            </span>
+
+                                            <i class="fas fa-chevron-right nt-go" aria-hidden="true"></i>
+                                            <span class="nt-sr">Belum dibaca</span>
+                                        </a>
+                                    </li>
+                                                            </ol>
+                        </section>
+                                    </div>
+
+                                    </div>
+    </main>
+</div>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        if (!sidebar) return;
+        if (sidebar.classList.contains('active')) {
+            sidebar.classList.remove('active');
+            if (overlay) overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            sidebar.classList.add('active');
+            if (overlay) overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+</script>
+<script>
+window.addEventListener('load', function () {
+  var w = document.documentElement.clientWidth;
+  var bad = [];
+  document.querySelectorAll('*').forEach(function (el) {
+    var r = el.getBoundingClientRect();
+    if (r.right > w + 1) {
+      bad.push(el.tagName + '.' + (typeof el.className === 'string' ? el.className.split(' ').slice(0,2).join('.') : '') + ' r=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+    }
+  });
+  var d = document.createElement('pre');
+  d.textContent = 'vw=' + w + ' sw=' + document.documentElement.scrollWidth + '\n' + bad.slice(0, 18).join('\n');
+  d.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:99999;background:#fff;color:#000;font:11px monospace;padding:8px;max-width:100%;white-space:pre-wrap;';
+  document.body.appendChild(d);
+});
+</script>
+</body>
+</html>
+

@@ -242,6 +242,38 @@ class Order extends Model
     }
 
     /**
+     * Tanggal mulai masa aktif paket (fallback ke tanggal order jika belum aktif).
+     */
+    public function getPackageStartDate(): ?Carbon
+    {
+        $durationDays = (int) ($this->package?->duration_days ?? 0);
+
+        if ($this->expired_at && $durationDays > 0) {
+            return $this->expired_at->copy()->subDays($durationDays);
+        }
+
+        return $this->created_at ? $this->created_at->copy() : null;
+    }
+
+    /**
+     * Tanggal berakhir masa aktif paket (fallback ke tanggal order + durasi).
+     */
+    public function getPackageEndDate(): ?Carbon
+    {
+        if ($this->expired_at) {
+            return $this->expired_at->copy();
+        }
+
+        $durationDays = (int) ($this->package?->duration_days ?? 0);
+
+        if ($this->created_at && $durationDays > 0) {
+            return $this->created_at->copy()->addDays($durationDays);
+        }
+
+        return $this->created_at ? $this->created_at->copy() : null;
+    }
+
+    /**
      * Scope untuk filter order yang masih aktif
      * 
      * @param \Illuminate\Database\Eloquent\Builder $query

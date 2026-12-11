@@ -11,8 +11,10 @@ use Filament\Resources\Resource;
 use Filament\Resources\Table;
 use Filament\Tables;
 
-class ClassModelResource extends Resource
+class ClassModelResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'schedules';
+
     protected static ?string $model = ClassModel::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-collection';

@@ -13,8 +13,10 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
-class ScheduleReminderResource extends Resource
+class ScheduleReminderResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'schedules';
+
     protected static ?string $model = ScheduleReminder::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chat-alt-2';

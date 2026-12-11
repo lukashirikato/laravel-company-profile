@@ -6,6 +6,7 @@ use App\Models\CustomerSchedule;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\OrderRefundEvent;
+use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -439,6 +440,18 @@ class RefundService
             'actor' => $actor ?: 'system',
             'metadata' => $metadata ?: null,
         ]);
+
+        AuditLogger::record(
+            'refund.' . $action,
+            $order,
+            ['refund_status' => $fromStatus],
+            [
+                'refund_status' => $toStatus,
+                'refund_amount' => $amount,
+                'notes' => $notes,
+            ],
+            array_merge($metadata, ['actor' => $actor ?: 'system'])
+        );
     }
 
     private function memberName(Order $order): string

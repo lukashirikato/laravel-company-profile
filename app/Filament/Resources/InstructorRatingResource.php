@@ -13,8 +13,10 @@ use Filament\Tables\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class InstructorRatingResource extends Resource
+class InstructorRatingResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'customers';
+
     protected static ?string $model = InstructorRating::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-star';

@@ -11,6 +11,14 @@
 @php
     $currentRoute = request()->route()?->getName() ?? '';
 
+    $unreadNotifications = 0;
+
+    try {
+        $unreadNotifications = auth('customer')->user()?->unreadNotifications()->count() ?? 0;
+    } catch (\Throwable $e) {
+        $unreadNotifications = 0;
+    }
+
     $menus = [
         ['route' => 'member.dashboard',         'label' => 'BERANDA',     'icon' => 'fa-home',           'match' => ['member.dashboard', 'member.profile']],
         ['route' => 'member.packages.index',    'label' => 'PAKET SAYA',  'icon' => 'fa-box',            'match' => ['member.packages.index', 'member.packages.detail']],
@@ -18,11 +26,28 @@
         ['route' => 'member.my-classes',        'label' => 'KELAS SAYA',  'icon' => 'fa-dumbbell',       'match' => ['member.my-classes']],
         ['route' => 'member.transactions',      'label' => 'TRANSAKSI',   'icon' => 'fa-receipt',        'match' => ['member.transactions']],
         ['route' => 'member.attendance',        'label' => 'ABSENSI',     'icon' => 'fa-calendar-check', 'match' => ['member.attendance']],
+        ['route' => 'member.notifications',     'label' => 'NOTIFIKASI',  'icon' => 'fa-bell',           'match' => ['member.notifications'], 'badge' => $unreadNotifications],
         ['route' => 'member.account',           'label' => 'PROFIL',      'icon' => 'fa-user',           'match' => ['member.account']],
     ];
 @endphp
 
 {{-- Sidebar Overlay (Mobile) - Click to close sidebar --}}
+<style>
+    .ftm-nav-item { position: relative; }
+    .ftm-nav-badge {
+        margin-left: auto;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #EE4E8B;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 20px;
+        text-align: center;
+    }
+</style>
 <div id="sidebar-overlay" class="ftm-sidebar-overlay" onclick="closeSidebar()"></div>
 
 <aside id="sidebar" class="ftm-sidebar">
@@ -42,6 +67,9 @@
                class="ftm-nav-item {{ $isActive ? 'active' : '' }}">
                 <i class="fas {{ $menu['icon'] }}"></i>
                 <span>{{ $menu['label'] }}</span>
+                @if(!empty($menu['badge']) && $menu['badge'] > 0)
+                    <span class="ftm-nav-badge">{{ $menu['badge'] > 99 ? '99+' : $menu['badge'] }}</span>
+                @endif
             </a>
         @endforeach
     </nav>
@@ -240,4 +268,31 @@
             }
         });
     });
+</script>
+
+{{-- PWA: manifest + service worker (installable di homescreen) --}}
+<script>
+    (function () {
+        if (!document.querySelector('link[rel="manifest"]')) {
+            var link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = '/manifest.webmanifest';
+            document.head.appendChild(link);
+        }
+
+        if (!document.querySelector('meta[name="theme-color"]')) {
+            var meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            meta.content = '#EE4E8B';
+            document.head.appendChild(meta);
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {
+                    // Diamkan: PWA opsional, tidak boleh mengganggu portal.
+                });
+            });
+        }
+    })();
 </script>

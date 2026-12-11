@@ -19,15 +19,21 @@ trait HasResourcePermissions
 
     public static function moduleAllows(string $ability): bool
     {
-        $permission = static::getPermissionModule() . '.' . $ability;
-
-        if (! in_array($permission, UserPermission::all(), true)) {
-            return true;
-        }
-
         $user = auth('web')->user();
 
-        return $user && $user->hasPermission($permission);
+        if (! $user) {
+            return false;
+        }
+
+        $permission = static::getPermissionModule() . '.' . $ability;
+
+        // Fail-closed: modul/aksi yang tidak terdaftar tidak boleh diakses.
+        if (! in_array($permission, UserPermission::all(), true)) {
+            return false;
+        }
+
+        // Owner otomatis memiliki seluruh izin yang terdaftar.
+        return $user->hasPermission($permission);
     }
 
     public static function canViewAny(): bool

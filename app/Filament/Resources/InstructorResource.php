@@ -15,8 +15,10 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
-class InstructorResource extends Resource
+class InstructorResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'schedules';
+
     protected static ?string $model = Instructor::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-user-circle';
@@ -216,7 +218,7 @@ class InstructorResource extends Resource
 
     public static function canCreate(): bool
     {
-        return Filament::auth()->user()?->isAdmin() ?? false;
+        return (Filament::auth()->user()?->isAdmin() ?? false) && parent::canCreate();
     }
 
     public static function getEloquentQuery(): Builder

@@ -95,6 +95,39 @@ class Kernel extends ConsoleKernel
             });
 
         // ========================================
+        // REMINDER KELAS MEMBER (H-1 & 2 JAM)
+        // ========================================
+        // Kirim WhatsApp + notifikasi in-app sebelum kelas dimulai.
+        $schedule->command('bookings:send-class-reminders')
+            ->everyFifteenMinutes()
+            ->timezone('Asia/Jakarta')
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->onSuccess(function () {
+                \Log::info('✅ Reminder kelas member berhasil dijalankan');
+            })
+            ->onFailure(function () {
+                \Log::error('❌ Reminder kelas member gagal dijalankan');
+            });
+
+        // ========================================
+        // BACKUP DATABASE
+        // ========================================
+        // Backup database setiap hari jam 02:00, simpan 14 hari terakhir.
+        $schedule->command('db:backup --keep-days=14')
+            ->daily()
+            ->at('02:00')
+            ->timezone('Asia/Jakarta')
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->onSuccess(function () {
+                \Log::info('✅ Database backup berhasil');
+            })
+            ->onFailure(function () {
+                \Log::error('❌ Database backup gagal');
+            });
+
+        // ========================================
         // QUEUE WORKER (FALLBACK TANPA SUPERVISOR)
         // ========================================
         // Memproses job antrean (notifikasi WhatsApp / reminder) lewat cron scheduler.

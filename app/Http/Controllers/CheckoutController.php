@@ -16,6 +16,7 @@ use App\Models\Schedule;
 use App\Models\CustomerSchedule;
 use App\Models\ScheduleLabelMapping;
 use App\Services\WhatsAppService;
+use App\Services\MemberNotifier;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -1435,6 +1436,12 @@ class CheckoutController extends Controller
     private function sendPaymentSuccessNotification($customer, Order $order): void
     {
         try {
+            MemberNotifier::paymentReceived(
+                $customer,
+                $order->package->name ?? 'Paket',
+                (string) $order->order_code
+            );
+
             if (!$customer->phone_number) {
                 Log::warning('⚠️ Customer has no phone number', [
                     'customer_id' => $customer->id,
@@ -1526,6 +1533,17 @@ class CheckoutController extends Controller
     private function sendBookingConfirmationNotification($customer, Order $order): void
     {
         try {
+            MemberNotifier::push(
+                $customer,
+                'Booking kelas dikonfirmasi',
+                sprintf(
+                    'Jadwal kelas untuk paket %s sudah dikonfirmasi. Cek detail di Kelas Saya.',
+                    $order->package->name ?? 'Paket'
+                ),
+                route('member.my-classes'),
+                'booking'
+            );
+
             if (!$customer->phone_number) {
                 Log::warning('⚠️ Customer has no phone number', [
                     'customer_id' => $customer->id,

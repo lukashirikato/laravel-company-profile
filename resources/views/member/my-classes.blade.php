@@ -214,10 +214,11 @@
             font-family: 'Nord', 'Poppins', sans-serif;
             font-size: 1.5rem;
             font-weight: 800;
-            color: #fff;
+            color: #FFFFFF !important;
             line-height: 1.2;
             letter-spacing: -0.01em;
             margin-top: .45rem;
+            text-shadow: 0 1px 10px rgba(0, 0, 0, .35);
         }
 
         .mc-next-meta {
@@ -690,6 +691,55 @@
             color: #C0264F;
             font-weight: 600;
             text-decoration: none;
+        }
+
+        .btn-ics {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(26, 122, 94, 0.35);
+            background: rgba(26, 122, 94, 0.06);
+            color: var(--green);
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .btn-ics:hover {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        .btn-ics:focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 2px;
+        }
+
+        .rebook-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.6rem;
+            padding: 0.42rem 0.9rem;
+            border-radius: 999px;
+            background: var(--pink);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .18s ease;
+        }
+
+        .rebook-link:hover { background: #d63d78; }
+
+        .rebook-link:focus-visible {
+            outline: 2px solid var(--pink);
+            outline-offset: 2px;
         }
 
         .cancel-summary {
@@ -1437,6 +1487,12 @@
                                         <div class="status-pill">
                                             <span class="sdot"></span> Terkonfirmasi
                                         </div>
+                                        <a href="{{ route('member.my-classes.calendar', $item) }}"
+                                           class="btn-ics"
+                                           title="Tambah jadwal ini ke kalender">
+                                            <i class="fas fa-calendar-plus" style="font-size:11px;"></i>
+                                            Kalender
+                                        </a>
                                         @if($item->can_cancel)
                                             <button type="button"
                                                     class="cancel-booking-btn"
@@ -1605,6 +1661,11 @@
                                         </span>
                                     @endif
                                 </div>
+
+                                <a href="{{ route('member.book', ['class_type' => $className, 'instructor' => $instructor]) }}"
+                                   class="rebook-link">
+                                    <i class="fas fa-rotate-right"></i> Booking lagi kelas ini
+                                </a>
                             </div>
                         </div>
                     @endforeach

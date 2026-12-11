@@ -14,6 +14,7 @@ use App\Models\Order;
 use App\Services\AdminNotificationService;
 use App\Services\BookingCancellationService;
 use App\Services\WhatsAppService;
+use App\Services\MemberNotifier;
 use Carbon\Carbon;
 
 class MyClassesController extends Controller
@@ -186,6 +187,63 @@ class MyClassesController extends Controller
     }
 
     /**
+     * Unduh file .ics agar member bisa menambahkan jadwal ke kalender pribadi.
+     */
+    public function calendar(CustomerSchedule $customerSchedule)
+    {
+        $customer = Auth::guard('customer')->user();
+
+        if (!$customer || (int) $customerSchedule->customer_id !== (int) $customer->id) {
+            abort(403, 'Anda tidak berhak mengakses jadwal ini.');
+        }
+
+        $schedule = $customerSchedule->schedule;
+        $start = $schedule?->getClassStartTime();
+
+        if (! $schedule || ! $start) {
+            abort(404, 'Jadwal kelas belum tersedia.');
+        }
+
+        $end = $schedule->getClassEndTime() ?? $start->copy()->addHour();
+        $className = $schedule->classModel?->class_name ?? $schedule->schedule_label ?? 'Class';
+        $instructor = $schedule->instructor ?? 'FTM Coach';
+        $location = $schedule->classModel?->location ?? 'FTM Society';
+
+        $escape = static function (string $value): string {
+            return str_replace(
+                ["\\", "\r\n", "\n", "\r", ",", ";"],
+                ["\\\\", "\\n", "\\n", "\\n", "\\,", "\\;"],
+                $value
+            );
+        };
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//FTM Society//Member Class//ID',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:ftm-cs-' . $customerSchedule->id . '@ftmsociety',
+            'DTSTAMP:' . now()->utc()->format('Ymd\THis\Z'),
+            'DTSTART:' . $start->copy()->utc()->format('Ymd\THis\Z'),
+            'DTEND:' . $end->copy()->utc()->format('Ymd\THis\Z'),
+            'SUMMARY:' . $escape($className),
+            'LOCATION:' . $escape($location),
+            'DESCRIPTION:' . $escape('Instruktur: ' . $instructor . ' | Paket: ' . ($customerSchedule->order?->package?->name ?? 'Membership')),
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ];
+
+        $filename = 'kelas-' . $start->format('Ymd-Hi') . '.ics';
+
+        return response(implode("\r\n", $lines) . "\r\n", 200, [
+            'Content-Type' => 'text/calendar; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
      * Batalkan booking kelas milik member yang sedang login.
      */
     public function cancel(Request $request, CustomerSchedule $customerSchedule)
@@ -237,6 +295,12 @@ class MyClassesController extends Controller
         $order = $result['order'];
 
         $this->sendCancellationNotifications($customer, $booking, $order, $result['credit_returned']);
+
+        $cancelledClassName = $booking->schedule?->classModel?->class_name
+            ?? $booking->schedule?->schedule_label
+            ?? 'Kelas';
+
+        MemberNotifier::bookingCancelled($customer, $cancelledClassName, $result['credit_returned']);
 
         $message = $result['credit_returned']
             ? 'Booking dibatalkan. 1 kredit kelas dikembalikan ke paket Anda.'

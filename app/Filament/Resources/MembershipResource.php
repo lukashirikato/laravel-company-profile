@@ -12,8 +12,10 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Illuminate\Support\Facades\Schema;
 
-class MembershipResource extends Resource
+class MembershipResource extends BaseResource
 {
+    protected static ?string $permissionModule = 'packages';
+
     protected static ?string $model = Membership::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
@@ -30,7 +32,7 @@ class MembershipResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Schema::hasTable('memberships');
+        return Schema::hasTable('memberships') && parent::canViewAny();
     }
 
     public static function form(Form $form): Form

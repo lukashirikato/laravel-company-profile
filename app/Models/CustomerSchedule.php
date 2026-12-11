@@ -18,11 +18,15 @@ class CustomerSchedule extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'reminder_24h_sent_at',
+        'reminder_2h_sent_at',
     ];
 
     protected $casts = [
         'joined_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'reminder_24h_sent_at' => 'datetime',
+        'reminder_2h_sent_at' => 'datetime',
     ];
 
     /**
