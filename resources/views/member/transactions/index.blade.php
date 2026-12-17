@@ -317,6 +317,10 @@
             background: #fee2e2;
             color: #b91c1c;
         }
+        .ticket-status-badge.refunded {
+            background: #eef2ff;
+            color: #4338ca;
+        }
 
         /* Body of the ticket card */
         .ticket-body {
@@ -666,7 +670,11 @@
                         $statusText = 'Menunggu';
                         $statusIcon = 'fa-clock';
                         
-                        if (in_array($status, ['paid', 'success', 'settlement'])) {
+                        if ($status === 'refunded') {
+                            $statusClass = 'refunded';
+                            $statusText = 'Refund';
+                            $statusIcon = 'fa-rotate-left';
+                        } elseif (in_array($status, ['paid', 'success', 'settlement'])) {
                             $statusClass = 'success';
                             $statusText = 'Berhasil';
                             $statusIcon = 'fa-check-circle';
@@ -728,7 +736,12 @@
                             <div class="ticket-col amount-col">
                                 <span class="ticket-label">Total</span>
                                 <span class="ticket-value amount {{ $statusClass }}">
-                                    Rp {{ number_format($t->amount ?? 0, 0, ',', '.') }}
+                                    @if($status === 'refunded' && isset($t->order) && $t->order && filled($t->order->refund_amount))
+                                        Rp {{ number_format($t->order->refund_amount, 0, ',', '.') }}
+                                        <small style="display:block;font-size:11px;opacity:.7;">dikembalikan</small>
+                                    @else
+                                        Rp {{ number_format($t->amount ?? 0, 0, ',', '.') }}
+                                    @endif
                                 </span>
                             </div>
 

@@ -373,6 +373,11 @@ Route::prefix('member')
                 ->name('refund.submit')
                 ->where('id', '[0-9]+');
 
+            // Lihat bukti transfer refund (hanya pemilik order)
+            Route::get('/{id}/refund-proof', [CustomerPackageController::class, 'showRefundProof'])
+                ->name('refund-proof')
+                ->where('id', '[0-9]+');
+
             // Package details
             Route::get('/{id}', [CustomerPackageController::class, 'show'])
                 ->name('detail')

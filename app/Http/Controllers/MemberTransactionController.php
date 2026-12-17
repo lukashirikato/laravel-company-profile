@@ -21,7 +21,7 @@ class MemberTransactionController extends Controller
         // Ambil transaksi milik customer yang login dengan eager loading paket
         // dan gunakan pagination untuk menghindari full page reload & beban berat
         $transactions = Transaction::where('customer_id', $member->id)
-                                   ->with('package') // eager load related package
+                                   ->with(['package', 'order'])
                                    ->latest()
                                    ->paginate(15); // 15 per page, lazy load via pagination links
 

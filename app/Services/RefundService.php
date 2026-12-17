@@ -6,6 +6,7 @@ use App\Models\CustomerSchedule;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\OrderRefundEvent;
+use App\Models\Transaction;
 use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -136,6 +137,12 @@ class RefundService
 
         $this->notifyAdminNewRequest($order);
 
+        MemberNotifier::refundRequested(
+            $order->customer,
+            $this->packageName($order),
+            (string) $order->order_code
+        );
+
         return $order;
     }
 
@@ -193,6 +200,13 @@ class RefundService
             . '*FTM Society*'
         );
 
+        MemberNotifier::refundApproved(
+            $order->customer,
+            $this->packageName($order),
+            (string) $order->order_code,
+            (int) ($order->refund_amount ?? 0)
+        );
+
         return $order;
     }
 
@@ -241,6 +255,12 @@ class RefundService
             . '*FTM Society*'
         );
 
+        MemberNotifier::refundRejected(
+            $order->customer,
+            $this->packageName($order),
+            (string) $order->order_code
+        );
+
         return $order;
     }
 
@@ -263,6 +283,16 @@ class RefundService
             $previousOrderStatus = $order->status;
             $previousClasses = $order->remaining_classes;
             $previousQuota = $order->remaining_quota;
+
+            // Lock row customer: serialisasi agar penyesuaian quota tidak saling timpa
+            // antar refund yang berjalan bersamaan.
+            $customer = $order->customer;
+            if ($customer) {
+                $customer = \App\Models\Customer::query()
+                    ->whereKey($customer->id)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             $cancelledIds = CustomerSchedule::query()
                 ->where('order_id', $order->id)
@@ -328,6 +358,31 @@ class RefundService
                 ]
             );
 
+            // Reversal kuota member: sisa session yang masih dipegang tidak boleh
+            // tetap bisa dipakai setelah uang dikembalikan (mencegah akses gratis).
+            if ($order->quota_applied && $customer && (int) $previousQuota > 0) {
+                $newQuota = max(0, (int) $customer->quota - (int) $previousQuota);
+                $customer->update(['quota' => $newQuota]);
+
+                $this->logEvent(
+                    $order,
+                    $previousStatus,
+                    self::STATUS_PROCESSED,
+                    'quota_reversed',
+                    $amount,
+                    'Kuota customer dikurangi ' . (int) $previousQuota . ' session (sisa refund)',
+                    $admin,
+                    ['quota_before' => (int) $customer->quota + (int) $previousQuota, 'quota_after' => $newQuota]
+                );
+            }
+
+            // Sinkronkan status transaksi pembayaran agar konsisten dengan refund
+            // (mencegah transaksi tetap tampil "Berhasil" di riwayat member).
+            $transaction = Transaction::where('transaction_id', $order->order_code)->first();
+            if ($transaction) {
+                $transaction->update(['status' => 'refunded']);
+            }
+
             return $order->refresh();
         });
 
@@ -339,6 +394,13 @@ class RefundService
             . 'Tujuan: ' . ($order->refund_bank ?: '-') . ' a/n ' . ($order->refund_account_name ?: '-') . "\n\n"
             . 'Silakan cek mutasi rekening kamu. Terima kasih sudah menjadi bagian dari FTM Society.' . "\n\n"
             . '*FTM Society*'
+        );
+
+        MemberNotifier::refundProcessed(
+            $order->customer,
+            $this->packageName($order),
+            (string) $order->order_code,
+            (int) ($order->refund_amount ?? 0)
         );
 
         return $order;
@@ -363,6 +425,15 @@ class RefundService
             $previousQuota = $order->refund_previous_remaining_quota;
             $cancelledIds = $order->refund_cancelled_schedule_ids ?: [];
             $expenseId = $order->refund_expense_id;
+
+            // Lock row customer agar penyesuaian quota revert konsisten.
+            $customer = $order->customer;
+            if ($customer) {
+                $customer = \App\Models\Customer::query()
+                    ->whereKey($customer->id)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             if (! empty($cancelledIds)) {
                 CustomerSchedule::query()
@@ -396,6 +467,23 @@ class RefundService
                 'remaining_classes' => $previousClasses,
                 'remaining_quota' => $previousQuota,
             ]);
+
+            // Kembalikan kuota member yang tadi direversal saat refund diproses.
+            if ($customer && (int) $previousQuota > 0) {
+                $newQuota = (int) $customer->quota + (int) $previousQuota;
+                $customer->update(['quota' => $newQuota]);
+
+                $this->logEvent(
+                    $order,
+                    self::STATUS_PROCESSED,
+                    self::STATUS_APPROVED,
+                    'quota_restored',
+                    (int) ($order->refund_amount ?? 0),
+                    'Kuota customer dikembalikan ' . (int) $previousQuota . ' session (revert refund)',
+                    $admin,
+                    ['quota_before' => (int) $customer->quota - (int) $previousQuota, 'quota_after' => $newQuota]
+                );
+            }
 
             $this->logEvent(
                 $order,

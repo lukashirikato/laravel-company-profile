@@ -80,9 +80,8 @@ class RefundResource extends BaseResource
                     ->money('IDR', true)
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('refund_status')
+                Tables\Columns\BadgeColumn::make('refund_status')
                     ->label('Status')
-                    ->badge()
                     ->formatStateUsing(fn (?string $state) => match ($state) {
                         RefundService::STATUS_REQUESTED => 'Diajukan',
                         RefundService::STATUS_APPROVED => 'Disetujui',
@@ -90,13 +89,12 @@ class RefundResource extends BaseResource
                         RefundService::STATUS_PROCESSED => 'Selesai',
                         default => $state ?: '-',
                     })
-                    ->color(fn (?string $state) => match ($state) {
-                        RefundService::STATUS_REQUESTED => 'warning',
-                        RefundService::STATUS_APPROVED => 'primary',
-                        RefundService::STATUS_REJECTED => 'danger',
-                        RefundService::STATUS_PROCESSED => 'success',
-                        default => 'secondary',
-                    }),
+                    ->colors([
+                        'warning' => RefundService::STATUS_REQUESTED,
+                        'info' => RefundService::STATUS_APPROVED,
+                        'danger' => RefundService::STATUS_REJECTED,
+                        'success' => RefundService::STATUS_PROCESSED,
+                    ]),
 
                 Tables\Columns\TextColumn::make('aging')
                     ->label('Umur')
@@ -110,8 +108,7 @@ class RefundResource extends BaseResource
                         return app(RefundService::class)->isOverdue($record)
                             ? $days . ' hari (overdue)'
                             : $days . ' hari';
-                    })
-                    ->color(fn ($state) => is_string($state) && str_contains($state, 'overdue') ? 'danger' : 'secondary'),
+                    }),
 
                 Tables\Columns\TextColumn::make('refund_requested_at')
                     ->label('Diajukan')

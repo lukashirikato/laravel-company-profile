@@ -13,6 +13,8 @@ class ListRefunds extends ListRecords
 {
     protected static string $resource = RefundResource::class;
 
+    protected static ?string $title = 'Refund';
+
     protected function getActions(): array
     {
         return [];

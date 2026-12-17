@@ -517,4 +517,24 @@ class CustomerPackageController extends Controller
         return redirect()->route('member.packages.index')
             ->with('success', 'Pengajuan refund terkirim. Admin akan meninjau dan menghubungi kamu.');
     }
+
+    /**
+     * Tampilkan bukti transfer refund milik member (hanya pemilik order).
+     */
+    public function showRefundProof($id)
+    {
+        $customerId = Auth::guard('customer')->id();
+
+        $order = Order::where('id', $id)
+            ->where('customer_id', $customerId)
+            ->firstOrFail();
+
+        $path = (string) $order->refund_proof;
+
+        abort_if($path === '', 404);
+        abort_unless(\Illuminate\Support\Str::startsWith($path, 'refund-proofs/') && ! str_contains($path, '..'), 404);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->response($path);
+    }
 }

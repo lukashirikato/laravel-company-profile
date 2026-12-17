@@ -71,6 +71,7 @@ class ScanQRController extends Controller
                       ->orWhere('expired_at', '>', now());
                 })
                 ->where('remaining_quota', '>', 0)
+                ->lockForUpdate()
                 ->first();
 
             if (!$order) {

@@ -71,4 +71,61 @@ class MemberNotifier
             'booking'
         );
     }
+
+    public static function refundRequested(?Customer $customer, string $packageName, string $orderCode): void
+    {
+        self::push(
+            $customer,
+            'Pengajuan refund diterima',
+            sprintf('Pengajuan refund paket %s (%s) sudah kami terima dan sedang ditinjau admin.', $packageName, $orderCode),
+            route('member.packages.index'),
+            'refund'
+        );
+    }
+
+    public static function refundApproved(?Customer $customer, string $packageName, string $orderCode, int $amount): void
+    {
+        self::push(
+            $customer,
+            'Refund disetujui',
+            sprintf('Refund paket %s (%s) sebesar Rp %s telah disetujui. Dana akan diproses lewat transfer.', $packageName, $orderCode, number_format($amount, 0, ',', '.')),
+            route('member.packages.index'),
+            'refund'
+        );
+    }
+
+    public static function refundRejected(?Customer $customer, string $packageName, string $orderCode): void
+    {
+        self::push(
+            $customer,
+            'Refund ditolak',
+            sprintf('Pengajuan refund untuk paket %s (%s) belum dapat disetujui. Silakan hubungi kami untuk keterangan.', $packageName, $orderCode),
+            route('member.packages.index'),
+            'refund'
+        );
+    }
+
+    public static function refundProcessed(?Customer $customer, string $packageName, string $orderCode, int $amount): void
+    {
+        $url = null;
+
+        if ($customer) {
+            $order = $customer->orders()
+                ->where('order_code', $orderCode)
+                ->whereNotNull('refund_proof')
+                ->first();
+
+            if ($order) {
+                $url = route('member.packages.refund-proof', $order->id);
+            }
+        }
+
+        self::push(
+            $customer,
+            'Refund berhasil diproses',
+            sprintf('Uang refund paket %s (%s) sebesar Rp %s sudah kami transfer. Bukti transfer tersedia.', $packageName, $orderCode, number_format($amount, 0, ',', '.')),
+            $url ?: route('member.packages.index'),
+            'refund'
+        );
+    }
 }

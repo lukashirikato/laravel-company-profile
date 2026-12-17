@@ -304,6 +304,22 @@ class CheckoutController extends Controller
         $newStatus = $this->mapMidtransStatus($notif->transaction_status);
         $isPaid = $this->isPaymentPaid($notif);
 
+        // Pembayaran sudah pernah diterapkan → jangan turunkan status bisnis.
+        // Notifikasi telat/berulang hanya boleh sinkronkan payment_type.
+        if ($order->quota_applied && !$isPaid) {
+            Log::info('ℹ️ Order sudah diterapkan - status tidak diturunkan', [
+                'order_code' => $order->order_code,
+                'notif_status' => $notif->transaction_status,
+                'current_status' => $order->status,
+            ]);
+
+            $order->update(['payment_type' => $notif->payment_type]);
+            if ($transaction) {
+                $this->updateTransaction($transaction, $notif, $newStatus);
+            }
+            return;
+        }
+
         // Update order status
         $order->update([
             'status' => $newStatus,
@@ -841,6 +857,15 @@ class CheckoutController extends Controller
                 return;
             }
 
+            // Order yang sudah direfund tidak boleh disinkronkan lagi:
+            // sinkronisasi lanjutan bisa menimpa status transaksi "refunded".
+            if ($order->status === 'refunded' || $order->refund_status === 'processed') {
+                Log::info('ℹ️ Order sudah direfund - sync Midtrans dilewati', [
+                    'order_code' => $order->order_code,
+                ]);
+                return;
+            }
+
             $newStatus = $this->mapMidtransStatus($transactionStatus);
             $paymentType = $this->resolveMidtransPaymentMethod($midtransStatus, $order->payment_type);
             $isPaid = in_array($transactionStatus, ['settlement', 'capture'])
@@ -872,16 +897,27 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            // If payment settled and business process not yet applied, apply now
-            if ($isPaid && !$order->quota_applied) {
-                $this->processSuccessfulPayment($order, (object) [
-                    'transaction_status' => $transactionStatus,
-                    'fraud_status' => $midtransStatus->fraud_status ?? null,
-                    'payment_type' => $paymentType,
-                    'transaction_id' => $midtransStatus->transaction_id ?? null,
-                    'signature_key' => $midtransStatus->signature_key ?? null,
-                    'gross_amount' => $midtransStatus->gross_amount ?? $order->amount,
-                ]);
+            // If payment settled and business process not yet applied, apply now.
+            // Bungkus + lock row supaya tidak bentrok dengan webhook (hindari kredit quota 2x).
+            if ($isPaid) {
+                DB::transaction(function () use ($order, $transactionStatus, $midtransStatus, $paymentType) {
+                    $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+
+                    if (!$locked || $locked->quota_applied
+                        || $locked->status === 'refunded'
+                        || $locked->refund_status === 'processed') {
+                        return;
+                    }
+
+                    $this->processSuccessfulPayment($locked, (object) [
+                        'transaction_status' => $transactionStatus,
+                        'fraud_status' => $midtransStatus->fraud_status ?? null,
+                        'payment_type' => $paymentType,
+                        'transaction_id' => $midtransStatus->transaction_id ?? null,
+                        'signature_key' => $midtransStatus->signature_key ?? null,
+                        'gross_amount' => $midtransStatus->gross_amount ?? $locked->amount,
+                    ]);
+                });
             }
 
             Log::info('🔄 Midtrans fallback sync completed', [

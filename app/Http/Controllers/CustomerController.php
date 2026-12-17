@@ -112,17 +112,20 @@ class CustomerController extends Controller
 
     public function checkin($id)
     {
-        /** @var Customer $customer */
-        $customer = Customer::findOrFail($id);
+        // Transaction + row lock: cegah kredit dobel/negatif saat admin klik bersamaan.
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            /** @var Customer $customer */
+            $customer = Customer::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        if ($customer->quota > 0) {
-            $customer->quota = max(0, $customer->quota - 1);
-            $customer->save();
+            if ($customer->quota > 0) {
+                $customer->quota = max(0, $customer->quota - 1);
+                $customer->save();
 
-            return back()->with('success', 'Check-in berhasil! Sisa kuota: ' . $customer->quota);
-        }
+                return back()->with('success', 'Check-in berhasil! Sisa kuota: ' . $customer->quota);
+            }
 
-        return back()->with('warning', 'Kuota sudah habis, tidak bisa check-in.');
+            return back()->with('warning', 'Kuota sudah habis, tidak bisa check-in.');
+        });
     }
 
     public function edit($id)

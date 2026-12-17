@@ -1094,6 +1094,11 @@
                             <span style="font-size:.72rem;font-weight:700;padding:4px 8px;border-radius:999px;background:#f6e7ee;color:#762645;">
                                 {{ $order->refundStatusLabel() }}
                             </span>
+                            @if(in_array($order->refund_status, ['requested','approved','processed']) && filled($order->refund_proof))
+                            <a href="{{ route('member.packages.refund-proof', $order->id) }}" target="_blank" class="pk-link" style="font-size:.72rem;">
+                                <i class="fas fa-paperclip"></i> Lihat Bukti Refund
+                            </a>
+                            @endif
                             @endif
                             <button type="button" class="pk-btn" onclick="openPackageModal({{ $order->id }})">
                                 <i class="fas fa-receipt"></i> Lihat Detail

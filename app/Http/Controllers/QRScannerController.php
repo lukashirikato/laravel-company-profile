@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\CustomerSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -139,38 +140,66 @@ class QRScannerController extends Controller
                 ]);
             }
 
-            // ✅ VALIDASI PASSED! Create attendance
-            $attendance = $this->createAttendance($customer, $todaySchedules->first());
+            // ✅ VALIDASI PASSED! Create attendance + kurangi quota ATOMICALLY
+            // Transaction + row lock mencegah kredit dobel/negatif saat scan bersamaan.
+            $result = DB::transaction(function () use ($customer, $todaySchedules) {
+                $lockedCustomer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
 
-            if (!$attendance) {
+                // Re-check di dalam lock: scan bersamaan tidak boleh lolos dua-duanya.
+                $alreadyIn = Attendance::where('customer_id', $lockedCustomer->id)
+                    ->today()
+                    ->whereNotNull('check_in_at')
+                    ->exists();
+                if ($alreadyIn) {
+                    return ['success' => false, 'code' => 'already_checkin', 'message' => 'Anda sudah check-in hari ini'];
+                }
+
+                if ((int) $lockedCustomer->quota <= 0) {
+                    return ['success' => false, 'code' => 'no_quota', 'message' => 'Quota kelas habis. Silakan upgrade paket'];
+                }
+
+                $attendance = $this->createAttendance($lockedCustomer, $todaySchedules->first());
+                if (!$attendance) {
+                    return ['success' => false, 'code' => 'error', 'message' => 'Gagal membuat attendance record'];
+                }
+
+                $lockedCustomer->quota = max(0, (int) $lockedCustomer->quota - 1);
+                $lockedCustomer->save();
+
+                return ['success' => true, 'attendance' => $attendance, 'customer' => $lockedCustomer];
+            });
+
+            if (!$result['success']) {
+                $code = $result['code'];
+                $status = $code === 'already_checkin' ? 422 : ($code === 'no_quota' ? 422 : 500);
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal membuat attendance record',
-                    'type' => 'error',
-                ], 500);
+                    'message' => $result['message'],
+                    'type' => $code,
+                ], $status);
             }
 
-            // Kurangi quota
-            $customer->decrement('quota');
+            $attendance = $result['attendance'];
+            $lockedCustomer = $result['customer'];
 
             Log::info('✅ CHECK-IN SUCCESSFUL', [
-                'customer_id' => $customer->id,
-                'customer_name' => $customer->name,
+                'customer_id' => $lockedCustomer->id,
+                'customer_name' => $lockedCustomer->name,
                 'attendance_id' => $attendance->id,
                 'schedule_id' => $attendance->schedule_id,
-                'quota_remaining' => $customer->quota - 1,
+                'quota_remaining' => $lockedCustomer->quota,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Selamat datang ' . $customer->name . '! Check-in berhasil',
+                'message' => 'Selamat datang ' . $lockedCustomer->name . '! Check-in berhasil',
                 'type' => 'success',
                 'data' => [
-                    'customer_id' => $customer->id,
-                    'customer_name' => $customer->name,
+                    'customer_id' => $lockedCustomer->id,
+                    'customer_name' => $lockedCustomer->name,
                     'class_name' => $attendance->schedule->classModel->class_name ?? 'Class',
                     'check_in_time' => $attendance->check_in_at->format('H:i:s'),
-                    'quota_remaining' => $customer->quota,
+                    'quota_remaining' => $lockedCustomer->quota,
                     'attendance_id' => $attendance->id,
                 ],
             ]);

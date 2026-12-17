@@ -53,6 +53,7 @@ class QRCheckInController extends Controller
                       ->orWhere('expired_at', '>', Carbon::now());
                 })
                 ->latest()
+                ->lockForUpdate()
                 ->first();
 
             if (!$order) {
