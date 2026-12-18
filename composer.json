@@ -33,8 +33,9 @@
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         },
-        "files": [
-            "app/Helpers/PaymentHelper.php"
+"files": [
+            "app/Helpers/PaymentHelper.php",
+            "app/Helpers/TranslationHelper.php"
         ]
     },
     "autoload-dev": {

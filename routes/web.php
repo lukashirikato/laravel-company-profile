@@ -50,6 +50,20 @@ use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardControll
 | Routes accessible without authentication
 */
 
+// Language switcher
+Route::get('/language/{locale}', function ($locale) {
+    $supported = ['id', 'en'];
+
+    if (! in_array($locale, $supported, true)) {
+        $locale = 'id';
+    }
+
+    session(['locale' => $locale]);
+    cookie()->queue('locale', $locale, 60 * 24 * 365);
+
+    return redirect()->back();
+})->name('language.set');
+
 // Landing Page
 Route::get('/join', function () {
     return view('join');

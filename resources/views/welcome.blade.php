@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -763,16 +763,26 @@
 
         <!-- DESKTOP NAVIGATION (tengah) -->
         <nav class="hidden md:flex items-center justify-center space-x-8" id="desktop-nav">
-            <a href="#home" class="nav-link text-dark hover:text-primary transition" data-nav="home">Home</a>
-            <a href="#about" class="nav-link text-dark hover:text-primary transition" data-nav="about">About</a>
-            <a href="#our-programs" class="nav-link text-dark hover:text-primary transition" data-nav="programs">Programs</a>
-            <a href="#pricing" class="nav-link text-dark hover:text-primary transition" data-nav="package">Package</a>
-            <a href="#Facility" class="nav-link text-dark hover:text-primary transition" data-nav="gallery">Gallery</a>
-            <a href="#contact" class="nav-link text-dark hover:text-primary transition" data-nav="contact">Contact</a>
+            <a href="#home" class="nav-link text-dark hover:text-primary transition" data-nav="home">{{ tr('Home') }}</a>
+            <a href="#about" class="nav-link text-dark hover:text-primary transition" data-nav="about">{{ tr('About') }}</a>
+            <a href="#our-programs" class="nav-link text-dark hover:text-primary transition" data-nav="programs">{{ tr('Programs') }}</a>
+            <a href="#pricing" class="nav-link text-dark hover:text-primary transition" data-nav="package">{{ tr('Package') }}</a>
+            <a href="#Facility" class="nav-link text-dark hover:text-primary transition" data-nav="gallery">{{ tr('Gallery') }}</a>
+            <a href="#contact" class="nav-link text-dark hover:text-primary transition" data-nav="contact">{{ tr('Contact') }}</a>
         </nav>
 
-        <!-- LOGIN + HAMBURGER (kanan) -->
+        <!-- LOGIN + LANGUAGE + HAMBURGER (kanan) -->
         <div class="flex items-center justify-end gap-3 col-start-3 justify-self-end">
+            <div class="hidden md:flex items-center rounded-full border border-[#F4C9DF] bg-white/70 backdrop-blur-sm p-1">
+                <a href="{{ route('language.set', 'id') }}"
+                   class="px-3 py-1 rounded-full text-xs font-bold tracking-wide transition {{ app()->getLocale() === 'id' ? 'bg-[#EE4E8B] text-white' : 'text-[#7A2B4A] hover:bg-[#F4C9DF]' }}">
+                    ID
+                </a>
+                <a href="{{ route('language.set', 'en') }}"
+                   class="px-3 py-1 rounded-full text-xs font-bold tracking-wide transition {{ app()->getLocale() === 'en' ? 'bg-[#EE4E8B] text-white' : 'text-[#7A2B4A] hover:bg-[#F4C9DF]' }}">
+                    EN
+                </a>
+            </div>
             <a href="{{ route('member.login') }}"
                class="hidden md:inline-flex bg-primary text-white px-6 py-2 rounded-button hover:bg-secondary hover:scale-105 transition font-semibold">
                 Login
@@ -821,34 +831,39 @@
 
     <nav class="ftm-drawer-nav" aria-label="Navigasi utama">
         <a href="#home" class="nav-link-mobile ftm-drawer-link" data-nav="home">
-            <span>Home</span>
+            <span>{{ tr('Home') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
         <a href="#about" class="nav-link-mobile ftm-drawer-link" data-nav="about">
-            <span>About</span>
+            <span>{{ tr('About') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
         <a href="#our-programs" class="nav-link-mobile ftm-drawer-link" data-nav="programs">
-            <span>Programs</span>
+            <span>{{ tr('Programs') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
         <a href="#pricing" class="nav-link-mobile ftm-drawer-link" data-nav="package">
-            <span>Package</span>
+            <span>{{ tr('Package') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
         <a href="#Facility" class="nav-link-mobile ftm-drawer-link" data-nav="gallery">
-            <span>Gallery</span>
+            <span>{{ tr('Gallery') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
         <a href="#contact" class="nav-link-mobile ftm-drawer-link" data-nav="contact">
-            <span>Contact</span>
+            <span>{{ tr('Contact') }}</span>
             <span class="ftm-drawer-dot" aria-hidden="true"></span>
         </a>
     </nav>
 
     <div class="ftm-drawer-foot">
+        <div class="flex items-center justify-center gap-2 mb-4">
+            <span class="text-xs font-bold tracking-wide text-white/70">{{ tr('Bahasa') }}</span>
+            <a href="{{ route('language.set', 'id') }}" class="px-3 py-1 rounded-full text-xs font-bold transition {{ app()->getLocale() === 'id' ? 'bg-white text-[#7A2B4A]' : 'bg-white/15 text-white' }}">ID</a>
+            <a href="{{ route('language.set', 'en') }}" class="px-3 py-1 rounded-full text-xs font-bold transition {{ app()->getLocale() === 'en' ? 'bg-white text-[#7A2B4A]' : 'bg-white/15 text-white' }}">EN</a>
+        </div>
         <a href="{{ route('member.login') }}" class="ftm-drawer-cta">
-            <span>Login</span>
+            <span>{{ tr('Login') }}</span>
             <i class="ri-arrow-right-line"></i>
         </a>
     </div>
@@ -972,7 +987,7 @@
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-light-pink shadow-lg"></span>
                     </span>
                     <span class="text-white text-sm md:text-base font-semibold tracking-widest uppercase opacity-95">
-                        Muslimah-Only Fitness
+                        {{ tr('Muslimah-Only Fitness') }}
                     </span>
                 </div>
 
@@ -995,10 +1010,10 @@
                 <!-- Subtitle - Refined Spacing & Hierarchy -->
                 <div data-aos="fade-right" data-aos-delay="200" class="space-y-3 pt-4">
                     <p class="font-poppins text-xl sm:text-2xl md:text-3xl text-white font-medium leading-relaxed tracking-wide">
-                        Good Habit inside
+                        {{ tr('Good Habit inside') }}
                     </p>
                     <p class="font-instrument italic text-3xl sm:text-4xl md:text-5xl bg-gradient-to-r from-light-pink to-primary bg-clip-text text-transparent drop-shadow-lg" style="text-shadow: 0 8px 20px rgba(238, 78, 139,0.3);">
-                        Productive Muslimah
+                        {{ tr('Productive Muslimah') }}
                     </p>
                 </div>
 
@@ -1009,7 +1024,7 @@
                     @else
                         <a href="{{ route('join') }}" 
                            class="group relative inline-flex items-center justify-center gap-3 px-8 py-4 text-lg font-black text-white bg-gradient-to-r from-primary to-secondary rounded-full overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-300 ease-out hover:scale-105 hover:-translate-y-1">
-                            <span class="relative z-10 tracking-wide">Join Now</span>
+                            <span class="relative z-10 tracking-wide">{{ tr('Join Now') }}</span>
                             <i class="ri-arrow-right-line text-xl relative z-10 transition-all group-hover:translate-x-2 group-hover:scale-110"></i>
                             <div class="absolute inset-0 bg-gradient-to-r from-secondary to-primary opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
                             <div class="absolute inset-0 rounded-full opacity-0 group-hover:opacity-20 bg-white group-hover:scale-150 transition-all duration-500"></div>
@@ -1018,7 +1033,7 @@
                     
                     <a href="#about" 
                        class="group inline-flex items-center justify-center gap-3 px-8 py-4 text-lg font-bold text-white bg-white/10 backdrop-blur-sm border-2 border-white/60 rounded-full hover:bg-cream hover:text-primary hover:border-cream transition-all duration-300 ease-out hover:scale-105 hover:-translate-y-1">
-                        <span>Learn More</span>
+                        <span>{{ tr('Learn More') }}</span>
                         <i class="ri-arrow-down-line text-xl transition-all group-hover:translate-y-2"></i>
                     </a>
                 </div>
@@ -1031,7 +1046,7 @@
     <div id="scroll-indicator" class="fixed bottom-10 left-0 right-0 z-20 hidden md:flex justify-center pointer-events-none opacity-100 transition-opacity duration-300">
         <a href="#about" class="flex flex-col items-center justify-center gap-5 pointer-events-auto cursor-pointer">
             <!-- Text Indicator -->
-            <span class="text-xs font-black uppercase tracking-[0.15em] text-white/70 hover:text-white/100 transition-all duration-300 whitespace-nowrap">Scroll Down</span>
+            <span class="text-xs font-black uppercase tracking-[0.15em] text-white/70 hover:text-white/100 transition-all duration-300 whitespace-nowrap">{{ tr('Scroll Down') }}</span>
             
             <!-- Animated Container -->
             <div class="flex flex-col items-center justify-center" style="animation: bounce-smooth 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;">
@@ -1563,10 +1578,10 @@
                             <!-- Content -->
                             <div class="flex-1">
                                 <h4 style="font-family: 'Poppins', sans-serif;" class="font-bold text-[#1C1C1C] text-sm uppercase tracking-wider mb-0.5 group-hover:text-[#EE4E8B] transition-colors duration-300">
-                                    Muslimah Only
+                                    {{ tr('Muslimah Only') }}
                                 </h4>
                                 <p style="font-family: 'Poppins', sans-serif;" class="text-xs text-[#6B7280] leading-normal font-medium">
-                                    100% Private & Safe Environment
+                                    {{ tr('100% Private & Safe Environment') }}
                                 </p>
                             </div>
                         </div>
@@ -1588,10 +1603,10 @@
                             <!-- Content -->
                             <div class="flex-1">
                                 <h4 style="font-family: 'Poppins', sans-serif;" class="font-bold text-[#1C1C1C] text-sm uppercase tracking-wider mb-0.5 group-hover:text-[#EE4E8B] transition-colors duration-300">
-                                    Certified Trainers
+                                    {{ tr('Certified Trainers') }}
                                 </h4>
                                 <p style="font-family: 'Poppins', sans-serif;" class="text-xs text-[#6B7280] leading-normal font-medium">
-                                    Professional Muslimah Coaches
+                                    {{ tr('Professional Muslimah Coaches') }}
                                 </p>
                             </div>
                         </div>
@@ -1616,10 +1631,10 @@
                             <!-- Content -->
                             <div class="flex-1">
                                 <h4 style="font-family: 'Poppins', sans-serif;" class="font-bold text-[#1C1C1C] text-sm uppercase tracking-wider mb-0.5 group-hover:text-[#EE4E8B] transition-colors duration-300">
-                                    No Music & No Camera
+                                    {{ tr('No Music & No Camera') }}
                                 </h4>
                                 <p style="font-family: 'Poppins', sans-serif;" class="text-xs text-[#6B7280] leading-normal font-medium">
-                                    Fully Islamic-Compliant Environment for Your Comfort
+                                    {{ tr('Fully Islamic-Compliant Environment for Your Comfort') }}
                                 </p>
                             </div>
                         </div>
@@ -1643,9 +1658,9 @@
                                 <circle cx="12" cy="12" r="3"/>
                             </svg>
                         </div>
-                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; margin-bottom: 12px;">Visi</h3>
+                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; margin-bottom: 12px;">{{ tr('Visi') }}</h3>
                         <p style="font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 500; line-height: 1.6; color: #4B5563;">
-                            <span class="font-bold text-[#7A2B4A]">FTM Society</span> adalah memberikan ruang bagi para muslimah untuk memiliki gaya hidup <span class="font-semibold text-[#EE4E8B]">aktif</span> dan <span class="font-semibold text-[#7A2B4A]">produktif</span> yang sesuai dengan syariat Islam.
+                            <span class="font-bold text-[#7A2B4A]">{{ tr('FTM Society') }}</span> adalah memberikan ruang bagi para muslimah untuk memiliki gaya hidup <span class="font-semibold text-[#EE4E8B]">{{ tr('aktif') }}</span> dan <span class="font-semibold text-[#7A2B4A]">{{ tr('produktif') }}</span> yang sesuai dengan syariat Islam.
                         </p>
                         <a href="#" class="visi-misi-card-btn" aria-label="Detail Visi">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1664,9 +1679,9 @@
                                 <circle cx="12" cy="12" r="2"/>
                             </svg>
                         </div>
-                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; margin-bottom: 12px;">Misi</h3>
+                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; margin-bottom: 12px;">{{ tr('Misi') }}</h3>
                         <p style="font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 500; line-height: 1.6; color: #4B5563;">
-                            Oleh karena itu, <span class="font-bold text-[#7A2B4A]">FTM Society</span> hadir menyelenggarakan kegiatan olahraga dan kegiatan aktif sosial lainnya, seperti <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#7A2B4A]/10 text-[#7A2B4A] font-semibold rounded-md text-xs"><i class="ri-presentation-line"></i>webinar</span> dan <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#EE4E8B]/10 text-[#EE4E8B] font-semibold rounded-md text-xs"><i class="ri-calendar-event-line"></i>event</span>.
+                            Oleh karena itu, <span class="font-bold text-[#7A2B4A]">{{ tr('FTM Society') }}</span> hadir menyelenggarakan kegiatan olahraga dan kegiatan aktif sosial lainnya, seperti <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#7A2B4A]/10 text-[#7A2B4A] font-semibold rounded-md text-xs"><i class="ri-presentation-line"></i>{{ tr('webinar') }}</span> dan <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#EE4E8B]/10 text-[#EE4E8B] font-semibold rounded-md text-xs"><i class="ri-calendar-event-line"></i>{{ tr('event') }}</span>.
                         </p>
                         <a href="#" class="visi-misi-card-btn" aria-label="Detail Misi">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1694,13 +1709,13 @@
         
         <!-- Eyebrow label -->
         <span class="block text-xs md:text-sm font-semibold tracking-[0.25em] text-[#ec5b94] uppercase mb-4">
-            MENGAPA MEMILIH KAMI
+            {{ tr('MENGAPA MEMILIH KAMI') }}
         </span>
 
         <!-- Main Heading -->
         <h2 class="font-instrument text-5xl md:text-[72px] leading-[1.05] text-[#1C1C1C] font-normal">
-            Komitmen Nyata untuk<br>
-            <span class="text-[#ec5b94] italic font-instrument">Perubahan Bermakna.</span>
+            {{ tr('Komitmen Nyata untuk') }}<br>
+            <span class="text-[#ec5b94] italic font-instrument">{{ tr('Perubahan Bermakna.') }}</span>
         </h2>
 
         <!-- Decorative Line and Dot -->
@@ -1718,10 +1733,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield"><path d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 .76-.97l8-2a1 1 0 0 1 .48 0l8 2A1 1 0 0 1 20 6Z"/></svg>
                 </div>
                 <h4 class="text-[#1C1C1C] font-bold text-xl mb-3 leading-snug sm:min-h-[56px] flex items-start">
-                    Muslimah-Only Space
+                    {{ tr('Muslimah-Only Space') }}
                 </h4>
                 <p class="text-gray-500 text-sm leading-relaxed sm:min-h-[96px] lg:min-h-[80px] flex items-start">
-                    Fasilitas kami hanya untuk wanita, dengan staf wanita saja. Nikmati privasi lengkap tanpa jendela yang menghadap area publik dan sistem masuk yang aman.
+                    {{ tr('Fasilitas kami hanya untuk wanita, dengan staf wanita saja. Nikmati privasi lengkap tanpa jendela yang menghadap area publik dan sistem masuk yang aman.') }}
                 </p>
             </div>
 
@@ -1732,10 +1747,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-award"><circle cx="12" cy="8" r="7"/><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"/></svg>
                 </div>
                 <h4 class="text-[#1C1C1C] font-bold text-xl mb-3 leading-snug sm:min-h-[56px] flex items-start">
-                    Certified Muslimah Trainer
+                    {{ tr('Certified Muslimah Trainer') }}
                 </h4>
                 <p class="text-gray-500 text-sm leading-relaxed sm:min-h-[96px] lg:min-h-[80px] flex items-start">
-                    Dibimbing langsung oleh coach tersertifikasi dengan pengalaman profesional dan pemahaman mendalam tentang kebutuhan muslimah.
+                    {{ tr('Dibimbing langsung oleh coach tersertifikasi dengan pengalaman profesional dan pemahaman mendalam tentang kebutuhan muslimah.') }}
                 </p>
             </div>
 
@@ -1746,10 +1761,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye-off"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
                 </div>
                 <h4 class="text-[#1C1C1C] font-bold text-xl mb-3 leading-snug sm:min-h-[56px] flex items-start">
-                    Privacy is Our Priority
+                    {{ tr('Privacy is Our Priority') }}
                 </h4>
                 <p class="text-gray-500 text-sm leading-relaxed sm:min-h-[96px] lg:min-h-[80px] flex items-start">
-                    Ruang latihan khusus muslimah, tanpa kamera dan tanpa musik. Kami mengutamakan kenyamanan, keamanan, dan privasimu saat berolahraga.
+                    {{ tr('Ruang latihan khusus muslimah, tanpa kamera dan tanpa musik. Kami mengutamakan kenyamanan, keamanan, dan privasimu saat berolahraga.') }}
                 </p>
             </div>
 
@@ -1760,10 +1775,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </div>
                 <h4 class="text-[#1C1C1C] font-bold text-xl mb-3 leading-snug sm:min-h-[56px] flex items-start">
-                    Muslimah Friendly
+                    {{ tr('Muslimah Friendly') }}
                 </h4>
                 <p class="text-gray-500 text-sm leading-relaxed sm:min-h-[96px] lg:min-h-[80px] flex items-start">
-                    Dirancang khusus untuk muslimah: area khusus wanita, pelatih perempuan bersertifikat, dan suasana nyaman sesuai nilai-nilai islami.
+                    {{ tr('Dirancang khusus untuk muslimah: area khusus wanita, pelatih perempuan bersertifikat, dan suasana nyaman sesuai nilai-nilai islami.') }}
                 </p>
             </div>
         </div>
@@ -1783,10 +1798,10 @@
                 </div>
                 <div class="space-y-2">
                     <h3 class="text-white font-bold text-2xl md:text-3xl tracking-tight leading-snug">
-                        Yuk, Jadi Bagian dari Perubahan!
+                        {{ tr('Yuk, Jadi Bagian dari Perubahan!') }}
                     </h3>
                     <p class="text-white/90 text-sm md:text-base font-medium leading-relaxed max-w-2xl">
-                        Bersama kita bisa memberi manfaat lebih luas dan menciptakan generasi muslimah yang berdaya dan berakhlak mulia.
+                        {{ tr('Bersama kita bisa memberi manfaat lebih luas dan menciptakan generasi muslimah yang berdaya dan berakhlak mulia.') }}
                     </p>
                 </div>
             </div>
@@ -1794,7 +1809,7 @@
             <!-- Right Button -->
             <div class="shrink-0 w-full sm:w-auto flex justify-center md:justify-end">
                 <a href="https://wa.me/6287785767395?text=Halo%20FTM%20Society%2C%20saya%20tertarik%20untuk%20bergabung%20sebagai%20member." target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 text-white font-bold rounded-full transition-all duration-300 backdrop-blur-sm group shadow-lg">
-                    <span>Gabung Sekarang</span>
+                    <span>{{ tr('Gabung Sekarang') }}</span>
                     <div class="flex items-center justify-center w-8 h-8 bg-white rounded-full text-[#b12768] group-hover:translate-x-1 transition-transform duration-300">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                     </div>
@@ -2125,15 +2140,15 @@
             <div class="inline-flex items-center gap-2.5 px-5 py-2 mb-6 bg-primary/10 rounded-full border border-primary/20 shadow-md backdrop-blur-sm">
                 <span class="brand-flower brand-flower-pink" style="width: 16px; height: 16px;"></span>
                 <span class="text-xs md:text-sm font-semibold tracking-[0.2em] text-[#EE4E8B] uppercase">
-                    PILIHAN KELAS
+                    {{ tr('PILIHAN KELAS') }}
                 </span>
             </div>
 
             <!-- Title -->
             <h2 class="font-nord text-4xl sm:text-5xl md:text-[72px] font-black text-dark mb-6 leading-[1.05]">
-                Kelas Kebugaran <br/>
+                {{ tr('Kelas Kebugaran') }} <br/>
                 <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-primary animate-gradient-shift bg-[length:200%_auto] font-instrument italic font-normal tracking-tight">
-                    Terbaik Kami
+                    {{ tr('Terbaik Kami') }}
                 </span>
             </h2>
 
@@ -3401,7 +3416,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="w-2.5 h-2.5 bg-primary rounded-full relative"></div>
                 </div>
                 <span class="text-xs md:text-sm font-semibold tracking-[0.2em] text-[#EE4E8B] uppercase font-poppins">
-                    The Best Investment for Your Health
+                    {{ tr('The Best Investment for Your Health') }}
                 </span>
             </div>
 
@@ -3414,7 +3429,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 color: #2D2D2D;
                 margin-bottom: 24px;
             ">
-                Packages &<br>
+                {{ tr('Packages') }}<br>
                 <span style="
                     background: linear-gradient(135deg, #EE4E8B, #F472B6, #EE4E8B);
                     background-size: 200% auto;
@@ -3425,7 +3440,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     font-style: italic;
                     font-weight: 400;
                     animation: gradient-shift 4s ease infinite;
-                ">Pricing</span>
+                ">{{ tr('Pricing') }}
             </h2>
 
             <!-- Decorative divider -->
@@ -3444,7 +3459,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 line-height: 1.8;
                 color: #6B7280;
             " class="mx-auto lg:mx-0">
-                Pilih rencana yang sempurna yang sesuai dengan perjalanan kebugaran dan gaya hidup Anda.
+                {{ tr('Pilih rencana yang sempurna yang sesuai dengan perjalanan kebugaran dan gaya hidup Anda.') }}
             </p>
         </div>
 
@@ -3478,13 +3493,13 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="mb-3">
                                     <span class="pricing-badge">
                                         <i class="ri-vip-crown-2-fill text-xs"></i>
-                                        <span>EKSKLUSIF</span>
+                                        <span>{{ tr('EKSKLUSIF') }}</span>
                                     </span>
                                 </div>
 
                                 <!-- Package Name -->
                                 <h3 class="font-nord font-bold text-base md:text-lg text-dark mb-3 leading-snug group-hover:text-primary transition-colors duration-500" style="min-height: 72px;">
-                                    {{ $package->name }}
+                                    {{ tr($package->name) }}
                                 </h3>
 
                                 {{-- Price Tag --}}
@@ -3494,7 +3509,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                             Rp {{ number_format($package->price, 0, ',', '.') }}
                                         </span>
                                         @if($package->duration_days)
-                                            <p class="text-dark/50 text-xs mt-1 font-poppins">Valid {{ $package->duration_days }} hari</p>
+                                            <p class="text-dark/50 text-xs mt-1 font-poppins">{{ tr('Valid') }} {{ $package->duration_days }} {{ tr('hari') }}</p>
                                         @endif
                                     </div>
                                 </div>
@@ -3506,14 +3521,14 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <div class="pricing-feature-icon">
                                             <i class="ri-checkbox-circle-fill"></i>
                                         </div>
-                                        <span class="text-dark/70 text-xs font-poppins">{{ $package->quota }} Sessions</span>
+                                        <span class="text-dark/70 text-xs font-poppins">{{ tr($package->quota.' Sessions') }}</span>
                                     </div>
                                     @else
                                     <div class="pricing-feature-item min-h-[40px] flex items-center">
                                         <div class="pricing-feature-icon">
                                             <i class="ri-checkbox-circle-fill"></i>
                                         </div>
-                                        <span class="text-dark/70 text-xs font-poppins">Unlimited Sessions</span>
+                                        <span class="text-dark/70 text-xs font-poppins">{{ tr('Unlimited Sessions') }}</span>
                                     </div>
                                     @endif
 
@@ -3522,7 +3537,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <div class="pricing-feature-icon mt-0.5">
                                             <i class="ri-information-fill"></i>
                                         </div>
-                                        <span class="text-dark/60 text-xs font-poppins leading-normal pl-1">{{ Str::limit($package->description, 60) }}</span>
+                                        <span class="text-dark/60 text-xs font-poppins leading-normal pl-1">{{ tr(Str::limit($package->description, 60)) }}</span>
                                     </div>
                                     @endif
                                 </div>
@@ -3535,12 +3550,12 @@ document.addEventListener('DOMContentLoaded', function() {
                                     @auth('customer')
                                         <a href="{{ route('join.package', ['package' => $package->slug ?? $package->id]) }}"
                                              class="pricing-cta-btn pricing-cta-btn-primary">
-                                             <i class="ri-shopping-bag-3-line mr-1.5"></i> Beli Sekarang
+<i class="ri-shopping-bag-3-line mr-1.5"></i> {{ tr('Beli Sekarang') }}
                                         </a>
                                     @else
                                         <a href="{{ route('join.package', ['package' => $package->slug ?? $package->id]) }}"
-                                             class="pricing-cta-btn pricing-cta-btn-primary">
-                                             <i class="ri-shopping-bag-3-line mr-1.5"></i> Beli Sekarang
+                                            class="pricing-cta-btn pricing-cta-btn-primary">
+                                            <i class="ri-shopping-bag-3-line mr-1.5"></i> {{ tr('Beli Sekarang') }}
                                         </a>
                                     @endauth
                                 </div>
@@ -3819,17 +3834,17 @@ const classSchedules = {
 };
 
   const classPrograms = {
-    'muaythai': ["Exclusive Class Program", "Single Visit Class Program", "Private Program"],
-    'body-shaping': ["Exclusive Class Program", "Single Visit Class Program", "Private Program"],
-    'mat-pilates': ["Exclusive Class Program", "Single Visit Class Program", "Private Program"],
-    'reformer-pilates': ["Single Visit Group Class", "Single Visit Packages"]
+    'muaythai': ["{{ tr('Exclusive Class Program') }}", "{{ tr('Single Visit Class Program') }}", "{{ tr('Private Program') }}"],
+    'body-shaping': ["{{ tr('Exclusive Class Program') }}", "{{ tr('Single Visit Class Program') }}", "{{ tr('Private Program') }}"],
+    'mat-pilates': ["{{ tr('Exclusive Class Program') }}", "{{ tr('Single Visit Class Program') }}", "{{ tr('Private Program') }}"],
+    'reformer-pilates': ["{{ tr('Single Visit Group Class') }}", "{{ tr('Single Visit Packages') }}"]
   };
 
   const waMessages = {
-    'muaythai': "Halo FTM Society, saya ingin daftar kelas Muaythai.",
-    'body-shaping': "Halo FTM Society, saya tertarik dengan kelas Body Shaping.",
-    'mat-pilates': "Halo FTM Society, saya ingin info dan daftar Mat Pilates.",
-    'reformer-pilates': "Halo FTM Society, saya ingin ikut Reformer Pilates."
+    'muaythai': "{{ tr('Halo FTM Society, saya ingin daftar kelas Muaythai.') }}",
+    'body-shaping': "{{ tr('Halo FTM Society, saya tertarik dengan kelas Body Shaping.') }}",
+    'mat-pilates': "{{ tr('Halo FTM Society, saya ingin info dan daftar Mat Pilates.') }}",
+    'reformer-pilates': "{{ tr('Halo FTM Society, saya ingin ikut Reformer Pilates.') }}"
   };
 
   const waNumber = "6287785767395";
@@ -3839,25 +3854,25 @@ const classSchedules = {
     const title = document.getElementById('modal-title');
     const content = document.getElementById('modal-content');
     const waBtn = document.getElementById('modal-wa-btn');
-    title.textContent = "Jadwal Kelas Exclusive Program";
+    title.textContent = "{{ tr('Jadwal Kelas Exclusive Program') }}";
 
     waBtn.onclick = function (e) {
       e.preventDefault();
-      const waText = encodeURIComponent(waMessages[key] || "Halo FTM Society, saya ingin daftar kelas.");
+      const waText = encodeURIComponent(waMessages[key] || "{{ tr('Halo FTM Society, saya ingin daftar kelas.') }}");
       const waLink = `https://wa.me/${waNumber}?text=${waText}`;
       window.open(waLink, '_blank');
     };
 
-    let jadwalHTML = `<h4 class="font-semibold text-primary mb-2 text-lg">Jadwal Kelas ${key.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</h4>`;
+    let jadwalHTML = `<h4 class="font-semibold text-primary mb-2 text-lg">{{ tr('Jadwal Kelas') }} ${key.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</h4>`;
     if (classSchedules[key]) {
       jadwalHTML += `<table class="w-full mb-4 text-sm">
         <thead>
           <tr>
-            <th class="text-left py-1 px-2 text-dark/70">Class</th>
-            <th class="text-left py-1 px-2 text-dark/70">Hari</th>
-            <th class="text-left py-1 px-2 text-dark/70">Tanggal</th>
-            <th class="text-left py-1 px-2 text-dark/70">Jam</th>
-            <th class="text-left py-1 px-2 text-dark/70">Instruktur</th>
+            <th class="text-left py-1 px-2 text-dark/70">{{ tr('Class') }}</th>
+            <th class="text-left py-1 px-2 text-dark/70">{{ tr('Hari') }}</th>
+            <th class="text-left py-1 px-2 text-dark/70">{{ tr('Tanggal') }}</th>
+            <th class="text-left py-1 px-2 text-dark/70">{{ tr('Jam') }}</th>
+            <th class="text-left py-1 px-2 text-dark/70">{{ tr('Instruktur') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -3873,11 +3888,11 @@ const classSchedules = {
         </tbody>
       </table>`;
     } else {
-      jadwalHTML += `<p class="text-dark/55 mb-4">Jadwal belum tersedia.</p>`;
+      jadwalHTML += `<p class="text-dark/55 mb-4">{{ tr('Jadwal belum tersedia.') }}</p>`;
     }
 
     let programs = classPrograms[key] || [];
-    let serviceHTML = `<h4 class="font-semibold text-primary mb-2 text-lg">Pilihan Programs</h4>
+    let serviceHTML = `<h4 class="font-semibold text-primary mb-2 text-lg">{{ tr('Pilihan Programs') }}</h5>
       <ul class="mb-4 grid grid-cols-2 gap-2">
         ${programs.map(s => `
           <li class="bg-cream border-2 border-secondary rounded-full px-3 py-2 text-xs text-primary font-semibold text-center shadow-sm transition-all duration-200 hover:bg-secondary hover:text-white cursor-pointer" style="border-color:primary;">
@@ -3946,14 +3961,14 @@ const classSchedules = {
             <div class="inline-flex items-center gap-2 px-5 py-2.5 mb-6 bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-full border border-primary/20 shadow-md backdrop-blur-sm">
                 <span class="brand-flower brand-flower-pink" style="width: 16px; height: 16px;"></span>
                 <span class="text-xs md:text-sm font-semibold tracking-[0.2em] text-[#EE4E8B] uppercase font-poppins">
-                    WAKTU TERBAIK UNTUK SEHAT
+                    {{ tr('WAKTU TERBAIK UNTUK SEHAT') }}
                 </span>
             </div>
 
             <!-- Main Heading -->
             <h2 class="text-4xl sm:text-5xl font-black mb-6 leading-tight text-dark font-nord">
-                Jadwal Kelas<br>
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-[#F472B6] to-primary font-instrument italic font-normal animate-gradient-shift" style="background-size: 200% auto; font-size: clamp(38px, 5.5vw, 64px);">Exclusive Program</span>
+                {{ tr('Jadwal Kelas') }}<br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-[#F472B6] to-primary font-instrument italic font-normal animate-gradient-shift" style="background-size: 200% auto; font-size: clamp(38px, 5.5vw, 64px);">{{ tr('Exclusive Program') }}</span>
             </h2>
 
             <!-- Decorative Divider -->
@@ -3970,11 +3985,11 @@ const classSchedules = {
                 <table class="min-w-[700px] w-full border-collapse text-left">
                     <thead>
                         <tr class="bg-gradient-to-r from-secondary to-primary text-white">
-                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase rounded-l-2xl">Class</th>
-                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">Day</th>
-                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">Date</th>
-                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">Time</th>
-                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase rounded-r-2xl">Coach</th>
+                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase rounded-l-2xl">{{ tr('Class') }}</th>
+                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">{{ tr('Day') }}</th>
+                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">{{ tr('Date') }}</th>
+                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase">{{ tr('Time') }}</th>
+                            <th class="py-4 px-6 font-nord text-xs font-bold tracking-wider uppercase rounded-r-2xl">{{ tr('Coach') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-light-pink/20">
@@ -3987,7 +4002,7 @@ const classSchedules = {
                                             <div class="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300">
                                                 <i class="ri-heart-pulse-fill text-base"></i>
                                             </div>
-                                            <span class="font-bold font-poppins text-sm md:text-base tracking-tight">{{ $schedule->classModel->class_name ?? '-' }}</span>
+                                            <span class="font-bold font-poppins text-sm md:text-base tracking-tight">{{ tr($schedule->classModel->class_name ?? '-') }}</span>
                                         </div>
                                     </td>
 
@@ -3995,7 +4010,7 @@ const classSchedules = {
                                     <td class="py-4 px-6 text-dark/70 font-poppins text-sm md:text-base">
                                         <div class="flex items-center gap-2">
                                             <i class="ri-calendar-line text-primary/80"></i>
-                                            <span>{{ $schedule->day }}</span>
+                                            <span>{{ tr($schedule->day) }}</span>
                                         </div>
                                     </td>
 
@@ -4007,7 +4022,7 @@ const classSchedules = {
                                                 @if($schedule->schedule_date)
                                                     {{ \Carbon\Carbon::parse($schedule->schedule_date)->format('d M Y') }}
                                                 @else
-                                                    <span class="text-[10px] uppercase tracking-wider text-secondary bg-secondary/10 px-2 py-0.5 rounded-md font-bold">Weekly Routine</span>
+                                                    <span class="text-[10px] uppercase tracking-wider text-secondary bg-secondary/10 px-2 py-0.5 rounded-md font-bold">{{ tr('Weekly Routine') }}</span>
                                                 @endif
                                             </span>
                                         </div>
@@ -4979,62 +4994,62 @@ Kec. Kby. Baru, Jakarta Selatan 12160</p>
 
       <!-- Column 1: Tentang Brand -->
       <div>
-        <h4 class="text-lg font-semibold mb-6 text-white">Tentang FTM Society</h4>
+        <h4 class="text-lg font-semibold mb-6 text-white">{{ tr('Tentang FTM Society') }}</h4>
         <p class="text-white text-opacity-80 text-sm leading-relaxed">
-          FTM Society adalah pusat kebugaran eksklusif untuk muslimah yang mengedepankan kenyamanan, privasi, dan pendekatan islami. Bergabunglah dengan komunitas wanita kuat dan sehat yang saling mendukung dalam perjalanan hidup sehat dan seimbang.
+          {{ tr('FTM Society adalah pusat kebugaran eksklusif untuk muslimah yang mengedepankan kenyamanan, privasi, dan pendekatan islami. Bergabunglah dengan komunitas wanita kuat dan sehat yang saling mendukung dalam perjalanan hidup sehat dan seimbang.') }}
         </p>
       </div>
 
       <!-- Column 2: Link Navigasi -->
       <div>
-        <h4 class="text-lg font-semibold mb-6 text-white">Navigasi Cepat</h4>
+        <h4 class="text-lg font-semibold mb-6 text-white">{{ tr('Navigasi Cepat') }}</h4>
         <ul class="space-y-3">
-          <li><a href="#home" class="footer-link">Beranda</a></li>
-          <li><a href="#about" class="footer-link">Tentang Kami</a></li>
-          <li><a href="#classes" class="footer-link">Kelas</a></li>
-          <li><a href="#Programs" class="footer-link">Program</a></li>
-          <li><a href="#schedule" class="footer-link">Jadwal</a></li>
-          <li><a href="#Facility" class="footer-link">Fasilitas</a></li>
-          <li><a href="{{ route('trainer.login') }}" class="footer-link">Portal Pelatih</a></li>
-          <li><a href="#contact" class="footer-link">Hubungi Kami</a></li>
+          <li><a href="#home" class="footer-link">{{ tr('Beranda') }}</a></li>
+          <li><a href="#about" class="footer-link">{{ tr('Tentang Kami') }}</a></li>
+          <li><a href="#classes" class="footer-link">{{ tr('Kelas') }}</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Program') }}</a></li>
+          <li><a href="#schedule" class="footer-link">{{ tr('Jadwal') }}</a></li>
+          <li><a href="#Facility" class="footer-link">{{ tr('Fasilitas') }}</a></li>
+          <li><a href="{{ route('trainer.login') }}" class="footer-link">{{ tr('Portal Pelatih') }}</a></li>
+          <li><a href="#contact" class="footer-link">{{ tr('Hubungi Kami') }}</a></li>
         </ul>
       </div>
 
       <!-- Column 3: Program Unggulan -->
       <div>
-        <h4 class="text-lg font-semibold mb-6 text-white">Program Unggulan</h4>
+        <h4 class="text-lg font-semibold mb-6 text-white">{{ tr('Program Unggulan') }}</h4>
         <ul class="space-y-3">
-          <li><a href="#Programs" class="footer-link">Private Group Class</a></li>
-          <li><a href="#Programs" class="footer-link">Private Training</a></li>
-          <li><a href="#Programs" class="footer-link">Single Visit Class</a></li>
-          <li><a href="#Programs" class="footer-link">Reformer Pilates</a></li>
-          <li><a href="#Programs" class="footer-link">Exclusive Class Program</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Private Group Class') }}</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Private Training') }}</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Single Visit Class') }}</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Reformer Pilates') }}</a></li>
+          <li><a href="#Programs" class="footer-link">{{ tr('Exclusive Class Program') }}</a></li>
         </ul>
       </div>
 
       <!-- Column 4: Newsletter & Komunitas -->
       <div>
-        <h4 class="text-lg font-semibold mb-6 text-white">Gabung Komunitas Kami</h4>
+        <h4 class="text-lg font-semibold mb-6 text-white">{{ tr('Gabung Komunitas Kami') }}</h4>
         <p class="text-white text-opacity-80 mb-4">
-          Dapatkan update eksklusif, promo menarik, dan tips kebugaran langsung ke email Anda.
+          {{ tr('Dapatkan update eksklusif, promo menarik, dan tips kebugaran langsung ke email Anda.') }}
         </p>
         <form class="mb-4">
           <div class="flex">
             <input
               type="email"
-              placeholder="Alamat email Anda"
+              placeholder="{{ tr('Alamat email Anda') }}"
               class="px-4 py-2 rounded-l text-dark w-full border-none"
             />
             <button
               type="submit"
               class="bg-power-pink text-white px-4 py-2 rounded-r hover:bg-patina-green transition-all whitespace-nowrap font-semibold"
             >
-              Langganan
+              {{ tr('Langganan') }}
             </button>
           </div>
         </form>
         <p class="text-white text-opacity-60 text-sm">
-          Dengan berlangganan, Anda menyetujui kebijakan privasi kami.
+          {{ tr('Dengan berlangganan, Anda menyetujui kebijakan privasi kami.') }}
         </p>
       </div>
     </div>
@@ -5042,12 +5057,12 @@ Kec. Kby. Baru, Jakarta Selatan 12160</p>
     <div class="border-t border-white border-opacity-20 mt-12 pt-8">
       <div class="flex flex-col md:flex-row justify-between items-center">
         <p class="text-white text-opacity-60 text-sm mb-4 md:mb-0">
-          &copy; 2025 FTM Society. Empowering Muslimah. Elevating Wellness.
+          &copy; 2025 FTM Society. {{ tr('Empowering Muslimah. Elevating Wellness.') }}
         </p>
         <div class="flex space-x-6">
-          <a href="#" class="footer-link text-sm">Kebijakan Privasi</a>
-          <a href="#" class="footer-link text-sm">Syarat & Ketentuan</a>
-          <a href="#" class="footer-link text-sm">Kontak Bantuan</a>
+          <a href="#" class="footer-link text-sm">{{ tr('Kebijakan Privasi') }}</a>
+          <a href="#" class="footer-link text-sm">{{ tr('Syarat & Ketentuan') }}</a>
+          <a href="#" class="footer-link text-sm">{{ tr('Kontak Bantuan') }}</a>
         </div>
       </div>
     </div>
